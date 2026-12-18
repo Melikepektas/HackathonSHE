@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useAdminStrings } from '../../../src/components/admin/strings.ts';
 import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, Row, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
+import { useSingleAction } from '../../../src/components/restaurant/useSingleAction.ts';
 import { Button, Card, TextField } from '../../../src/components/shared/index.ts';
 import { useApi } from '../../../src/hooks/useApi.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
@@ -21,16 +22,17 @@ export default function AdminApprovals() {
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const { busy, run } = useSingleAction();
   const [done, setDone] = useState<string | null>(null);
 
-  const decide = async (r: Restaurant, next: ApprovalStatus) => {
-    setBusyId(r.id);
-    const res = await api.setRestaurantApproval(r.id, next); // the backend checks the admin role
-    setBusyId(null);
-    setFailure(res.ok ? null : res.error);
-    setDone(res.ok ? interpolate(next === 'approved' ? s.approvedNote : s.rejectedNote, { name: r.name }) : null);
-    await reload();
-  };
+  const decide = (r: Restaurant, next: ApprovalStatus) =>
+    run(async () => {
+      setBusyId(r.id);
+      const res = await api.setRestaurantApproval(r.id, next); // the backend checks the admin role
+      setFailure(res.ok ? null : res.error);
+      setDone(res.ok ? interpolate(next === 'approved' ? s.approvedNote : s.rejectedNote, { name: r.name }) : null);
+      await reload();
+    });
   const ask = (r: Restaurant, next: 'approved' | 'rejected') => {
     const yes = next === 'approved';
     Alert.alert(yes ? s.approveTitle : s.rejectTitle, interpolate(yes ? s.approveBody : s.rejectBody, { name: r.name }), [
@@ -66,9 +68,9 @@ export default function AdminApprovals() {
               <Row label={s.wait} value={interpolate(s.minutes, { count: r.avgWaitMinutes })} />
               {r.approvalStatus !== 'approved' ? (
                 <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                  <Button style={{ flex: 1 }} title={s.approve} onPress={() => ask(r, 'approved')} loading={busyId === r.id} disabled={busyId !== null} />
+                  <Button style={{ flex: 1 }} title={s.approve} onPress={() => ask(r, 'approved')} loading={busy && busyId === r.id} disabled={busy} />
                   {r.approvalStatus === 'pending' ? (
-                    <Button style={{ flex: 1 }} title={s.reject} variant="danger" onPress={() => ask(r, 'rejected')} disabled={busyId !== null} />
+                    <Button style={{ flex: 1 }} title={s.reject} variant="danger" onPress={() => ask(r, 'rejected')} disabled={busy} />
                   ) : null}
                 </View>
               ) : null}

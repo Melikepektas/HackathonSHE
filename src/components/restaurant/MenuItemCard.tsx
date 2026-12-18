@@ -9,23 +9,23 @@ import { Badge, Button, Card, TextField } from '../shared/index.ts';
 import { money, parseWhole } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Link, Row } from './ui.tsx';
+import { useSingleAction } from './useSingleAction.ts';
 
 export function MenuItemCard({ item, hasReservations, onChanged }: { item: MenuItem; hasReservations: boolean; onChanged: () => void }) {
   const s = useRestaurantStrings();
   const { t } = useI18n();
   const [stock, setStock] = useState(String(item.inventory));
-  const [busy, setBusy] = useState(false);
+  const { busy, run: once } = useSingleAction();
   const [error, setError] = useState<string | null>(null);
   // Follow stock changes caused by reservations.
   useEffect(() => setStock(String(item.inventory)), [item.inventory]);
 
-  const run = async (action: () => Promise<Result<unknown>>) => {
-    setBusy(true);
-    const r = await action();
-    setBusy(false);
-    setError(r.ok ? null : t(r.error));
-    if (r.ok) onChanged();
-  };
+  const run = (action: () => Promise<Result<unknown>>) =>
+    once(async () => {
+      const r = await action();
+      setError(r.ok ? null : t(r.error));
+      if (r.ok) onChanged();
+    });
 
   const saveStock = () => {
     const next = parseWhole(stock, 0, 9999);
@@ -67,7 +67,7 @@ export function MenuItemCard({ item, hasReservations, onChanged }: { item: MenuI
         <Link label={s.common.edit} onPress={() => router.push({ pathname: '/menu-form', params: { id: item.id } })} />
         <Link
           label={item.isAvailable ? s.menu.hide : s.menu.show}
-          onPress={() => { if (!busy) void run(() => api.updateMenuItem(item.id, { isAvailable: !item.isAvailable })); }}
+          onPress={() => void run(() => api.updateMenuItem(item.id, { isAvailable: !item.isAvailable }))}
         />
         <Link danger label={s.menu.delete} onPress={remove} />
       </View>

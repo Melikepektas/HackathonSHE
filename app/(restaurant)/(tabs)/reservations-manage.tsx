@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Text } from 'react-native';
 import { ReservationCard } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
 import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
+import { useSingleAction } from '../../../src/components/restaurant/useSingleAction.ts';
 import { TextField } from '../../../src/components/shared/index.ts';
 import { interpolate } from '../../../src/i18n/index.tsx';
 import { api } from '../../../src/services/index.ts';
@@ -20,14 +21,12 @@ export default function ReservationsManage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const working = useRef(false);
+  const { busy, run } = useSingleAction();
 
-  const update = async (r: Reservation, next: ReservationStatus) => {
-    if (working.current) return; // two quick taps must not send two updates
-    working.current = true;
-    setBusyId(r.id);
-    setDone(null);
-    try {
+  const update = (r: Reservation, next: ReservationStatus) =>
+    run(async () => {
+      setBusyId(r.id);
+      setDone(null);
       // The service accepts any transition, so check that the student or another device did not change it first.
       const latest = await api.listRestaurantReservations(r.restaurantId);
       if (!latest.ok) setFailure(latest.error);
@@ -38,11 +37,7 @@ export default function ReservationsManage() {
         if (res.ok) setDone(interpolate(next === 'completed' ? s.reservations.completedNote : s.reservations.noShowNote, { code: r.pickupCode }));
       }
       await reload();
-    } finally {
-      setBusyId(null);
-      working.current = false;
-    }
-  };
+    });
   const ask = (r: Reservation, next: 'completed' | 'no_show') => {
     const done = next === 'completed';
     Alert.alert(
@@ -75,7 +70,7 @@ export default function ReservationsManage() {
           {shown.length === 0 ? <Empty text={s.reservations.empty} /> : null}
           {shown.map((r) => (
             <ReservationCard
-              key={r.id} reservation={r} name={names.get(r.menuItemId)} busy={busyId === r.id} locked={busyId !== null}
+              key={r.id} reservation={r} name={names.get(r.menuItemId)} busy={busy && busyId === r.id} locked={busy}
               onComplete={() => ask(r, 'completed')} onNoShow={() => ask(r, 'no_show')}
             />
           ))}

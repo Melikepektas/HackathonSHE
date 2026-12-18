@@ -5,6 +5,7 @@ import { clock, dateTime, money, offerableStock, parseMoney, parseWhole, percent
 import { useRestaurantStrings } from '../../src/components/restaurant/strings.ts';
 import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, openTab, Row, SuccessNote } from '../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../src/components/restaurant/useRestaurantData.ts';
+import { useSingleAction } from '../../src/components/restaurant/useSingleAction.ts';
 import { Button, Card, TextField } from '../../src/components/shared/index.ts';
 import { interpolate, useI18n } from '../../src/i18n/index.tsx';
 import { api } from '../../src/services/index.ts';
@@ -27,7 +28,7 @@ export default function RescueForm() {
   const [step, setStep] = useState<'edit' | 'review'>('edit');
   const [published, setPublished] = useState<{ offer: RescueOffer; name: string } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleAction();
 
   if (!data) return <FormScreen><Header back title={s.rescue.formTitle} /><LoadState error={error} reload={reload} /></FormScreen>;
 
@@ -75,13 +76,11 @@ export default function RescueForm() {
   };
 
   const publish = async () => {
-    if (busy || !item || !portion || !priceOk || rescuePrice === null || units === null || !pickup) return;
-    setBusy(true);
+    if (!item || !portion || !priceOk || rescuePrice === null || units === null || !pickup) return;
     const r = await api.createRescueOffer(data.restaurant.id, {
       menuItemId: item.id, portionSize: portion.size, rescuePrice, quantity: units,
       pickupStart: new Date().toISOString(), pickupEnd: pickup.end.toISOString(),
     });
-    setBusy(false);
     if (!r.ok) return setFailure(r.error);
     setPublished({ offer: r.data, name: item.name });
   };
@@ -102,7 +101,7 @@ export default function RescueForm() {
           {item.allergens === null ? <Text style={typography.caption}>{s.menu.allergensUnknown}</Text> : null}
         </Card>
         <ErrorNote error={failure} />
-        <Button title={s.rescue.publish} onPress={publish} loading={busy} />
+        <Button title={s.rescue.publish} onPress={() => void run(publish)} loading={busy} />
         <Button title={s.rescue.change} variant="ghost" onPress={() => setStep('edit')} disabled={busy} />
       </FormScreen>
     );
