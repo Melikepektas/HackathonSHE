@@ -17,7 +17,7 @@ export default function Profile() {
       <Card>
         <LinkRow
           name="sliders-horizontal"
-          title={l('Yemek tercihlerim', 'Food preferences')}
+          title={l('Alerji ve tercihlerim', 'Allergies & preferences')}
           onPress={() => router.navigate('/preferences')}
         />
         <LinkRow

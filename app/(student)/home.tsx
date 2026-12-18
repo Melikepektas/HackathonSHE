@@ -1,5 +1,6 @@
 import { Icon } from '@/components/student/visual';
 import { Text, Image, View, useWindowDimensions } from 'react-native';
+import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { api } from '@/services';
 import { Card, Button } from '@/components/shared';
@@ -14,10 +15,18 @@ import {
   useLoad,
 } from '@/components/student/ui';
 import { Deals, Picks } from '@/components/student/food';
+import { setupShown } from '@/components/student/health';
 export default function Home() {
   const { id, user, l, t } = useStudent(),
     impact = useLoad(() => api.getImpact(id), [id], 30000),
-    a = impact.data;
+    a = impact.data,
+    prefs = useLoad(() => api.getPreferences(id), [id]);
+  // New students start with allergies and preferences, once per app start.
+  useEffect(() => {
+    if (!prefs.data || prefs.data.completed || setupShown.has(id)) return;
+    setupShown.add(id);
+    router.navigate('/preferences');
+  }, [prefs.data, id]);
   const { width } = useWindowDimensions();
   return (
     <Page title="ReBite">
