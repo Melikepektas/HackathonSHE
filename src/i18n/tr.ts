@@ -14,6 +14,9 @@ export const tr: Dictionary = {
   },
   auth: {
     login: 'Giriş yap',
+    studentLogin: 'Öğrenci girişi',
+    restaurantLogin: 'Restoran girişi',
+    restaurantEmail: 'Restoran e-postası',
     logout: 'Çıkış yap',
     register: 'Hesap oluştur',
     email: 'Üniversite e-postası',
@@ -39,6 +42,8 @@ export const tr: Dictionary = {
       emailTaken: 'Bu e-posta ile zaten bir hesap var.',
       invalidRole: 'Bu hesap türü seçilemez.',
       restaurantRequired: 'Restoran adını girin.',
+      useStudentLogin: 'Bu bir öğrenci hesabı. Öğrenci girişini kullanın.',
+      useRestaurantLogin: 'Bu bir restoran hesabı. Restoran girişini kullanın.',
       confirmEmail: 'E-postanızı onaylamak için gelen kutunuzu kontrol edin, sonra giriş yapın.',
     },
   },

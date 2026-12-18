@@ -21,6 +21,11 @@ export default function Profile() {
           onPress={() => router.navigate('/preferences')}
         />
         <LinkRow
+          name="trophy"
+          title={l('Spor ve beslenme', 'Sport & nutrition')}
+          onPress={() => router.navigate('/sport')}
+        />
+        <LinkRow
           name="ticket"
           title={l('Rezervasyonlarım', 'Reservations')}
           onPress={() => router.navigate('/bookings')}

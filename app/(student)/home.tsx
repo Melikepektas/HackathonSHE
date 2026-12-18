@@ -39,6 +39,10 @@ export default function Home() {
           label={l('Rezervasyonlar', 'Reservations')}
           on={() => router.navigate('/bookings')}
         />
+        <Chip
+          label={l('Spor programım', 'Sport plan')}
+          on={() => router.navigate('/sport')}
+        />
       </Row>
       <Text style={{ ...f.subheading, marginTop: 4 }}>
         {l('Merhaba', 'Hello')}, {user?.fullName.split(' ')[0]}

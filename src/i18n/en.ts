@@ -13,6 +13,9 @@ export const en = {
   },
   auth: {
     login: 'Log in',
+    studentLogin: 'Student login',
+    restaurantLogin: 'Restaurant login',
+    restaurantEmail: 'Restaurant email',
     logout: 'Log out',
     register: 'Create account',
     email: 'University email',
@@ -38,6 +41,8 @@ export const en = {
       emailTaken: 'An account with this email already exists.',
       invalidRole: 'This account type cannot be selected.',
       restaurantRequired: 'Enter your restaurant name.',
+      useStudentLogin: 'This is a student account. Use the student login.',
+      useRestaurantLogin: 'This is a restaurant account. Use the restaurant login.',
       confirmEmail: 'Check your inbox to confirm your email, then log in.',
     },
   },
