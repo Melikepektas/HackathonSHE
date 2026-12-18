@@ -9,6 +9,7 @@ import { Button, Card, TextField } from '../shared/index.ts';
 import { clock, dateTime, money, offerableStock, parseMoney, parseWhole, pickupOptions } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Chips, ErrorNote, Row } from './ui.tsx';
+import { useSingleAction } from './useSingleAction.ts';
 import type { RestaurantData } from './useRestaurantData.ts';
 
 export function OfferEditForm({ offer, data }: { offer: RescueOffer; data: RestaurantData }) {
@@ -18,7 +19,7 @@ export function OfferEditForm({ offer, data }: { offer: RescueOffer; data: Resta
   const [units, setUnits] = useState<string | null>(null); // null = untouched, follows live reservations
   const [pickupKey, setPickupKey] = useState('keep');
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleAction();
 
   const item = data.menu.find((m) => m.id === offer.menuItemId);
   const max = (item ? offerableStock(item, data.offers) : 0) + offer.remaining;
@@ -30,13 +31,11 @@ export function OfferEditForm({ offer, data }: { offer: RescueOffer; data: Resta
 
   const save = async () => {
     if (!priceOk || rescuePrice === null || remaining === null) return;
-    setBusy(true);
     const r = await api.updateRescueOffer(offer.id, {
       rescuePrice,
       ...(units !== null ? { remaining } : {}),
       ...(pickup ? { pickupEnd: pickup.end.toISOString() } : {}),
     });
-    setBusy(false);
     if (!r.ok) return setFailure(r.error);
     router.back();
   };
@@ -65,7 +64,7 @@ export function OfferEditForm({ offer, data }: { offer: RescueOffer; data: Resta
         />
       </Card>
       <ErrorNote error={failure} />
-      <Button title={s.common.save} onPress={save} loading={busy} />
+      <Button title={s.common.save} onPress={() => void run(save)} loading={busy} />
     </>
   );
 }

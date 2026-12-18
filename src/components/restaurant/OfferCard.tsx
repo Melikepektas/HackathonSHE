@@ -9,11 +9,13 @@ import { Badge, Card } from '../shared/index.ts';
 import { dateTime, money, offerState, percent } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Bar, ErrorNote, Link, Row } from './ui.tsx';
+import { useSingleAction } from './useSingleAction.ts';
 
 export function OfferCard({ offer: o, name, onChanged }: { offer: RescueOffer; name?: string; onChanged: () => void }) {
   const s = useRestaurantStrings();
   const { t, locale } = useI18n();
   const [error, setError] = useState<string | null>(null);
+  const { run } = useSingleAction();
   const state = offerState(o, new Date());
 
   const close = () =>
@@ -22,7 +24,12 @@ export function OfferCard({ offer: o, name, onChanged }: { offer: RescueOffer; n
       {
         text: s.rescue.close,
         style: 'destructive',
-        onPress: () => void api.closeRescueOffer(o.id).then((r) => { setError(r.ok ? null : r.error); onChanged(); }),
+        onPress: () =>
+          void run(async () => {
+            const r = await api.closeRescueOffer(o.id);
+            setError(r.ok ? null : r.error);
+            onChanged();
+          }),
       },
     ]);
 
