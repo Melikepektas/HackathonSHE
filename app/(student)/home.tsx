@@ -1,21 +1,76 @@
-import { router } from 'expo-router';
 import { Text } from 'react-native';
-import { Button, Card, Screen } from '../../src/components/shared/index.ts';
-import { useAuth } from '../../src/hooks/useAuth.tsx';
-import { useI18n } from '../../src/i18n/index.tsx';
-import { typography } from '../../src/theme/index.ts';
-
-// PLACEHOLDER created by core backend so routing works. OWNER: Berfin (feat/student-ui) — replace freely.
-export default function StudentHome() {
-  const { t } = useI18n();
-  const { session, signOut } = useAuth();
+import { router } from 'expo-router';
+import { api } from '@/services';
+import { Card, Button } from '@/components/shared';
+import { colors as c, typography as f } from '@/theme';
+import {
+  Page,
+  H,
+  Note,
+  Row,
+  Chip,
+  useStudent,
+  useLoad,
+} from '@/components/student/ui';
+import { Deals, Picks } from '@/components/student/food';
+export default function Home() {
+  const { id, user, l, t } = useStudent(),
+    impact = useLoad(() => api.getImpact(id), [id]),
+    a = impact.data;
   return (
-    <Screen>
-      <Card>
-        <Text style={typography.heading}>{t('app.name')} · student</Text>
-        <Text style={typography.body}>{session?.user.fullName}</Text>
-        <Button title={t('auth.logout')} variant="ghost" onPress={async () => { await signOut(); router.replace('/login'); }} />
+    <Page title="ReBite">
+      <Row>
+        <Chip
+          label={'✦ ' + (a?.ecoPoints ?? '…') + ' EcoPoints'}
+          on={() => router.navigate('/impact')}
+        />
+        <Chip
+          label={l('Rezervasyonlarım', 'Reservations')}
+          on={() => router.navigate('/bookings')}
+        />
+      </Row>
+      <Card
+        style={{
+          backgroundColor: c.primary,
+          padding: 22,
+          borderRadius: 24,
+          gap: 14,
+        }}
+      >
+        <Text style={{ ...f.body, color: c.onPrimary }}>
+          {l('Merhaba', 'Hello')}, {user?.fullName.split(' ')[0]}
+        </Text>
+        <Text style={{ ...f.title, color: c.onPrimary }}>
+          {l('Bugün ne yesek?', 'What’s for lunch?')}
+        </Text>
+        <Text style={{ ...f.body, color: c.onPrimary }}>
+          {l('Akıllı ye. Daha az israf et.', 'Eat Smart. Waste Less.')}
+        </Text>
+        <Chip
+          label={l('Bana yemek öner  →', 'Find my meal  →')}
+          on={() => router.navigate('/smart')}
+        />
       </Card>
-    </Screen>
+      <H>{l('Son porsiyonlar', 'Last portions')}</H>
+      <Deals short />
+      <Button
+        variant="ghost"
+        title={l('Tüm fırsatlar', 'All offers')}
+        onPress={() => router.navigate('/rescue')}
+      />
+      {impact.state}
+      {a && (
+        <Card>
+          <H>
+            {a.rescuedMeals} · {t('impact.rescuedMeals')}
+          </H>
+          <Note>
+            {a.estimatedFoodWasteAvoidedKg} kg · {t('impact.wasteAvoided')}
+          </Note>
+        </Card>
+      )}
+      <H>{l('Senin için', 'For you')}</H>
+      <Picks short />
+    </Page>
   );
 }
