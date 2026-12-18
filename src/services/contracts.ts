@@ -6,6 +6,8 @@
 
 import type { RecommendationResult, RankedRescueOffer } from '../algorithms/recommendation.ts';
 import type {
+  AdminUserList,
+  AdminUserQuery,
   ApprovalStatus,
   DataSource,
   DiningGroup,
@@ -20,6 +22,7 @@ import type {
   Profile,
   RecommendationContext,
   RescueOffer,
+  RescueOfferFilter,
   Reservation,
   ReservationStatus,
   Restaurant,
@@ -41,12 +44,25 @@ export interface RegisterInput {
   university?: string;
   /** Required when role === 'restaurant'. */
   restaurant?: Pick<Restaurant, 'name' | 'description' | 'location' | 'openTime' | 'closeTime' | 'cuisine'> &
-    Partial<Pick<Restaurant, 'walkMinutes' | 'avgWaitMinutes'>>;
+    Partial<Pick<Restaurant, 'walkMinutes' | 'avgWaitMinutes' | 'phone' | 'contactEmail'>>;
 }
 
-export type MenuItemInput = Omit<MenuItem, 'id' | 'restaurantId' | 'portions'> & {
-  portions: Omit<PortionOption, 'id' | 'menuItemId'>[];
+/**
+ * Create/update a menu item. `waitMinutes` is optional (minutes, >= 0; null = use restaurant average).
+ * In updateMenuItem, passing `portions` REPLACES the selectable set: sizes left out are
+ * deactivated (soft-removed), sizes included are (re)activated.
+ */
+export type MenuItemInput = Omit<MenuItem, 'id' | 'restaurantId' | 'portions' | 'inactivePortions'> & {
+  portions: (Omit<PortionOption, 'id' | 'menuItemId' | 'isActive'> & { isActive?: boolean })[];
 };
+
+/** Editable fields of an ACTIVE rescue offer. quantity cannot go below units already reserved. */
+export interface UpdateRescueOfferInput {
+  rescuePrice?: number;
+  quantity?: number;
+  pickupStart?: string;
+  pickupEnd?: string;
+}
 
 export interface CreateRescueOfferInput {
   menuItemId: string;
@@ -92,6 +108,7 @@ export interface ReBiteApi {
   // ---- Restaurants & menus ----
   listRestaurants(opts?: { includeUnapproved?: boolean }): Promise<Result<Restaurant[]>>;
   getRestaurant(id: string): Promise<Result<Restaurant>>;
+  /** Items with ACTIVE portions in `portions`, removed ones in `inactivePortions`. Deleted items are hidden. */
   listMenu(restaurantId: string): Promise<Result<MenuItem[]>>;
   getMenuItem(id: string): Promise<Result<MenuItem>>;
 
@@ -102,6 +119,7 @@ export interface ReBiteApi {
   // ---- Reservations ----
   createReservation(userId: string, input: ReserveInput): Promise<Result<Reservation>>;
   listMyReservations(userId: string): Promise<Result<Reservation[]>>;
+  /** Student cancel. Allowed while 'pending' or 'confirmed'; returns stock. */
   cancelReservation(reservationId: string): Promise<Result<Reservation>>;
 
   // ---- Friends ----
@@ -125,16 +143,33 @@ export interface ReBiteApi {
   updateRestaurant(restaurantId: string, patch: Partial<Omit<Restaurant, 'id' | 'ownerId' | 'approvalStatus'>>): Promise<Result<Restaurant>>;
   addMenuItem(restaurantId: string, input: MenuItemInput): Promise<Result<MenuItem>>;
   updateMenuItem(menuItemId: string, patch: Partial<MenuItemInput>): Promise<Result<MenuItem>>;
+  /** Soft delete: hidden from menus, reservations/history kept; its active offers become 'cancelled'. */
   deleteMenuItem(menuItemId: string): Promise<Result<void>>;
+  /** Soft-remove one portion size (it disappears from selectable options; old reservations stay valid). */
+  removePortion(menuItemId: string, size: PortionSize): Promise<Result<MenuItem>>;
+  /** Re-enable (true) or remove (false) a portion size. */
+  setPortionActive(menuItemId: string, size: PortionSize, active: boolean): Promise<Result<MenuItem>>;
   /** Set remaining units (and optionally today's prepared count). */
   updateInventory(menuItemId: string, inventory: number, preparedToday?: number): Promise<Result<MenuItem>>;
   createRescueOffer(restaurantId: string, input: CreateRescueOfferInput): Promise<Result<RescueOffer>>;
+  /** All offers of a restaurant (active + history), newest first, with effective status (expired computed). */
+  listRestaurantOffers(restaurantId: string, filter?: RescueOfferFilter): Promise<Result<RescueOffer[]>>;
+  /** Edit an ACTIVE offer. */
+  updateRescueOffer(offerId: string, patch: UpdateRescueOfferInput): Promise<Result<RescueOffer>>;
+  /** Close an ACTIVE offer: no new reservations; existing reservations are untouched. */
+  closeRescueOffer(offerId: string): Promise<Result<RescueOffer>>;
   listRestaurantReservations(restaurantId: string): Promise<Result<Reservation[]>>;
-  /** Marks completed/no_show. Completing awards EcoPoints exactly once. */
+  /**
+   * Restaurant moves a reservation along RESERVATION_TRANSITIONS
+   * (pending→confirmed|cancelled, confirmed→completed|cancelled|no_show).
+   * Invalid moves fail with 'errors.invalidTransition'. Completing awards EcoPoints exactly once.
+   */
   setReservationStatus(reservationId: string, status: ReservationStatus): Promise<Result<Reservation>>;
 
   // ---- Admin ----
   listPendingRestaurants(): Promise<Result<Restaurant[]>>;
+  /** Admin only. Users matching the query + counts over ALL users (students = all registered). */
+  listUsers(query?: AdminUserQuery): Promise<Result<AdminUserList>>;
   setRestaurantApproval(restaurantId: string, status: ApprovalStatus): Promise<Result<Restaurant>>;
 
   // ---- Demo only (no-ops in live mode) ----

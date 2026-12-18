@@ -10,6 +10,7 @@ import type {
 } from '../types/index.ts';
 import { RECOMMENDATION_WEIGHTS as W } from './config.ts';
 import { recommendPortion } from './portion.ts';
+import { effectiveWaitMinutes } from './offers.ts';
 import { minutesUntil, wasteRiskForItem } from './wasteRisk.ts';
 
 const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n));
@@ -132,7 +133,7 @@ export function recommendFood(input: RecommendInput): RecommendationResult {
       excluded.push({ menuItemId: item.id, code: 'restaurant_closed', reason: { key: 'exclude.closed' } });
       continue;
     }
-    if (!item.isAvailable || item.inventory <= 0 || item.portions.length === 0) {
+    if (!item.isAvailable || item.inventory <= 0 || item.portions.filter((p) => p.isActive !== false).length === 0) {
       excluded.push({ menuItemId: item.id, code: 'unavailable', reason: { key: 'exclude.unavailable' } });
       continue;
     }
@@ -199,10 +200,11 @@ export function recommendFood(input: RecommendInput): RecommendationResult {
       reasons.push({ key: 'reason.close', params: { minutes: restaurant.walkMinutes } });
     }
 
-    // Waiting time (30+ min counts as worst)
-    const waitFit = clamp(1 - restaurant.avgWaitMinutes / 30);
+    // Waiting time: item-specific minutes when set, else restaurant average (30+ min counts as worst)
+    const wait = effectiveWaitMinutes(item, restaurant);
+    const waitFit = clamp(1 - wait / 30);
     score += W.waitTime * waitFit;
-    if (restaurant.avgWaitMinutes <= 10) reasons.push({ key: 'reason.shortWait', params: { minutes: restaurant.avgWaitMinutes } });
+    if (wait <= 10) reasons.push({ key: 'reason.shortWait', params: { minutes: wait } });
 
     // Calories
     const ideal = prefs.calorieTarget ?? IDEAL_CALORIES[context.hunger];
