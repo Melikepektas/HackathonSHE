@@ -11,6 +11,7 @@ import {
   offerableStock,
   withEffectiveStatus,
   calculateImpact,
+  buildAnalytics,
   ecoAwardsForReservation,
   filterNewAwards,
   rankLeaderboard,
@@ -95,7 +96,12 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
     return db;
   };
   const save = async () => {
-    if (db) await storage.setItem(KEY, JSON.stringify(db));
+    if (!db) return;
+    try {
+      await storage.setItem(KEY, JSON.stringify(db));
+    } catch {
+      // Storage unavailable (private mode, sandboxed web): keep working in memory.
+    }
   };
   const session = (u: DemoUser): Session => ({ user: publicProfile(u), source: 'demo' });
   const emit = (s: Session | null) => listeners.forEach((l) => l(s));
@@ -550,6 +556,22 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
       await save();
       return ok(o);
     },
+    async getRestaurantAnalytics(restaurantId) {
+      const d = await load();
+      if (!ownsRestaurant(d, restaurantId)) return fail('errors.forbidden');
+      const reservations = d.reservations.filter((r) => r.restaurantId === restaurantId);
+      const ids = new Set(reservations.map((r) => r.id));
+      return ok({
+        restaurantId,
+        ...buildAnalytics({
+          reservations,
+          menuItems: d.menuItems.filter((m) => m.restaurantId === restaurantId),
+          offers: d.rescueOffers.filter((o) => o.restaurantId === restaurantId),
+          // EcoPoints earned through this restaurant's reservations
+          ecoTransactions: d.ecoTransactions.filter((t) => ids.has(t.sourceKey.split(':')[1])),
+        }),
+      });
+    },
     async listRestaurantOffers(restaurantId, filter = 'all') {
       const d = await load();
       return ok(
@@ -643,6 +665,23 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
           restaurants: all.filter((u) => u.role === 'restaurant').length,
           pendingRestaurants: d.restaurants.filter((r) => r.approvalStatus === 'pending').length,
           admins: all.filter((u) => u.role === 'admin').length,
+        },
+      });
+    },
+    async getCampusAnalytics() {
+      const d = await load();
+      if (me(d)?.role !== 'admin') return fail('errors.forbidden');
+      const users = await api.listUsers();
+      if (!users.ok) return users;
+      const rs = d.restaurants;
+      return ok({
+        ...buildAnalytics({ reservations: d.reservations, menuItems: d.menuItems, offers: d.rescueOffers, ecoTransactions: d.ecoTransactions }),
+        users: users.data.counts,
+        restaurants: {
+          total: rs.length,
+          approved: rs.filter((r) => r.approvalStatus === 'approved').length,
+          pending: rs.filter((r) => r.approvalStatus === 'pending').length,
+          rejected: rs.filter((r) => r.approvalStatus === 'rejected').length,
         },
       });
     },

@@ -1,4 +1,4 @@
-# ReBite integration contract (v2)
+# ReBite integration contract (v3)
 
 Everything goes through `import { api } from '../../src/services/index.ts'` (adjust the relative path, or use `@/services`). Types come from `src/types/index.ts`. Every method returns `Result<T>`, which is `{ ok: true, data }` or `{ ok: false, error }`, where `error` is an i18n key you render with `t(error)`. Demo and live modes share the same semantics.
 
@@ -92,3 +92,36 @@ Run `supabase/migrations/20261218100000_integration_fixes.sql` after the init mi
 ## New i18n keys
 
 `reservationStatus.*`, `offerStatus.*`, `accountStatus.*`, and `errors.invalidTransition`, `errors.offerNotEditable`, `errors.quantityBelowReserved`, `errors.invalidPickupWindow`, `errors.invalidPhone`, `errors.invalidWaitTime`.
+
+## v3 additions (Phase 3), all backward compatible
+
+### Analytics
+```ts
+api.getRestaurantAnalytics(restaurantId): Promise<Result<RestaurantAnalytics>>   // owner or admin
+api.getCampusAnalytics(): Promise<Result<CampusAnalytics>>                         // admin only
+// ActivityAnalytics: reservationsByStatus, totalReservations, rescuedMeals, estimatedFoodWasteAvoidedKg,
+//   estimatedCo2AvoidedKg, moneySaved, rescueRevenue, ecoPointsAwarded, offersByStatus, topItems, completionRate, isEstimate
+// CampusAnalytics adds users: AdminUserCounts and restaurants: { total, approved, pending, rejected }
+```
+
+### Group recommendations
+Reasons now include `group.walkOk` or `group.walkTooFar`. Restaurants farther than a member's `maxWalkMinutes` rank lower.
+
+### Theme (`src/theme`): new tokens, old ones unchanged
+- Colors: `primaryPressed`, `primarySoft`, `secondarySoft`, `warningSoft`, `errorSoft`, `surfaceMuted`, `disabled`, `onDisabled`, `overlay`, `info`, `infoSoft`.
+- `fontSize`, `fontWeight`, `shadows.{none,sm,md,lg}`, `buttonColors[variant]`, `toneColors[tone]`, `reservationTone` and `offerTone` (status → tone).
+- Typography: `display`, `label`, `metric`.
+
+### Shared components (`src/components/shared`)
+| Component | Use |
+|---|---|
+| `AppIcon name="home"`, `ICONS`, `tabBarIcon('home')` | Feather line icons from `@expo/vector-icons` (included in Expo Go). Use these instead of emoji tab icons. |
+| `LoadingState`, `EmptyState title icon actionLabel onAction`, `ErrorState error onRetry` | Loading, empty and error screens. `error` is the service's i18n key. |
+| `StatusBadge reservation={status}` / `offer={status}` / `account={status}` | A translated, colour-coded chip. |
+| `MetricCard label value unit icon estimate`, `MetricGrid` | KPI tiles. `estimate` adds the "Estimate" label. |
+| `FoodImage uri category label height` | An image that falls back to an offline placeholder when it fails. No remote image is needed. |
+| `Button variant="soft"`, plus an `icon` prop | New variant. Pressed and disabled colours now come from the theme. |
+| `ConnectionError` | A retry screen, used by routing when a load fails. |
+
+### Images
+`MenuItem.imageUrl` (already existed) and the new `Restaurant.imageUrl` are both optional. The sample data ships **no photos**: `FoodImage` draws a tinted placeholder, so nothing implies a real restaurant meal.

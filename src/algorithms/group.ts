@@ -40,13 +40,18 @@ export function recommendRestaurantsForGroup(params: {
       }
     }
     const coverage = satisfied.length / members.length;
+    // Walking distance: everyone's limit counts; the strictest member decides.
     const maxWalk = Math.min(...members.map((m) => m.maxWalkMinutes));
     const proximity = Math.max(0, 1 - r.walkMinutes / Math.max(maxWalk, 1));
-    const score = Math.round(100 * (0.7 * coverage + 0.2 * (favMatches / members.length) + 0.1 * proximity));
+    const tooFar = members.filter((m) => r.walkMinutes > m.maxWalkMinutes).length;
+    const walkPenalty = 0.15 * (tooFar / members.length);
+    const score = Math.max(0, Math.round(100 * (0.7 * coverage + 0.2 * (favMatches / members.length) + 0.1 * proximity - walkPenalty)));
 
     const reasons: Reason[] = [{ key: 'group.coverage', params: { count: satisfied.length, total: members.length } }];
     if (favMatches > 0) reasons.push({ key: 'group.favorites', params: { count: favMatches } });
     if (coverage < 1) reasons.push({ key: 'group.notEveryone' });
+    if (tooFar === 0) reasons.push({ key: 'group.walkOk', params: { minutes: r.walkMinutes } });
+    else reasons.push({ key: 'group.walkTooFar', params: { minutes: r.walkMinutes, count: tooFar } });
 
     out.push({ restaurant: r, score, satisfiedMemberIds: satisfied, reasons });
   }
