@@ -1,11 +1,10 @@
 import { router } from 'expo-router';
-import { Text } from 'react-native';
 import { useAdminStrings } from '../../../src/components/admin/strings.ts';
 import { useCampus } from '../../../src/components/admin/useCampus.ts';
-import { ErrorNote, Header, LoadState, Stat, StatGrid } from '../../../src/components/restaurant/ui.tsx';
+import { Callout, ErrorNote, Header, Hero, ListLink, LoadState, Section, Stat, StatGrid } from '../../../src/components/restaurant/ui.tsx';
 import { Button, Card, Screen } from '../../../src/components/shared/index.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
-import { typography } from '../../../src/theme/index.ts';
+import { colors } from '../../../src/theme/index.ts';
 
 export default function AdminDashboard() {
   const s = useAdminStrings();
@@ -15,25 +14,38 @@ export default function AdminDashboard() {
   const pending = data.restaurants.filter((r) => r.approvalStatus === 'pending').length;
   return (
     <Screen>
-      <Header title={s.dashboard.title} />
+      <Header title={s.dashboard.title} subtitle={s.dashboard.subtitle} />
       <ErrorNote error={error} />
-      <Card>
-        <Text style={typography.subheading}>{pending ? interpolate(s.dashboard.waiting, { count: pending }) : s.dashboard.allDone}</Text>
-        {pending ? <Button title={s.dashboard.review} onPress={() => router.navigate('/approvals')} /> : null}
-      </Card>
-      <StatGrid>
-        <Stat label={s.dashboard.restaurants} value={data.restaurants.length} />
-        <Stat label={s.dashboard.pending} value={pending} />
-        <Stat label={s.dashboard.totalStudents} value={data.users.students} />
-        <Stat label={s.dashboard.students} value={data.users.activeStudents} />
-        <Stat label={s.dashboard.reservations} value={data.summary.total} />
-        <Stat label={t('impact.rescuedMeals')} value={data.summary.rescuedMeals} />
-        <Stat label={s.dashboard.ecoPoints} value={data.ecoPoints} />
-        <Stat label={t('impact.wasteAvoided')} value={`${data.summary.wasteKg.toFixed(1)} kg`} />
-        <Stat label={t('impact.co2Avoided')} value={`${data.summary.co2Kg.toFixed(1)} kg`} />
-      </StatGrid>
-      <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
-      <Button title={s.dashboard.analytics} variant="ghost" onPress={() => router.navigate('/campus-analytics')} />
+      <Hero
+        icon="rescue"
+        label={s.dashboard.heroLabel}
+        value={`${data.summary.wasteKg.toFixed(1)} kg`}
+        facts={[{ value: data.summary.rescuedMeals, label: t('impact.rescuedMeals') }, { value: `${data.summary.co2Kg.toFixed(1)} kg`, label: t('impact.co2Avoided') }]}
+        note={t('impact.estimateNote')}
+      />
+      {pending ? (
+        <Card>
+          <Callout icon="store" color={colors.warning} text={interpolate(s.dashboard.waiting, { count: pending })} />
+          <Button title={s.dashboard.review} onPress={() => router.navigate('/approvals')} />
+        </Card>
+      ) : null}
+
+      <Section title={s.dashboard.numbers}>
+        <StatGrid>
+          <Stat icon="users" label={s.dashboard.totalStudents} value={data.users.students} />
+          <Stat icon="user" label={s.dashboard.students} value={data.users.activeStudents} />
+          <Stat icon="store" label={s.dashboard.restaurants} value={data.restaurants.length} />
+          <Stat icon="clock" color={pending ? colors.warning : undefined} label={s.dashboard.pending} value={pending} />
+          <Stat icon="orders" label={s.dashboard.reservations} value={data.summary.total} />
+          <Stat icon="star" label={s.dashboard.ecoPoints} value={data.ecoPoints} />
+        </StatGrid>
+      </Section>
+
+      <Section title={s.dashboard.quick}>
+        <ListLink icon="store" title={s.tabs.approvals} text={s.dashboard.restaurantsText} count={pending} onPress={() => router.navigate('/approvals')} />
+        <ListLink icon="users" title={s.users.title} text={s.dashboard.usersText} onPress={() => router.navigate('/users-manage')} />
+        <ListLink icon="chart" title={s.analytics.title} text={s.dashboard.analyticsText} onPress={() => router.navigate('/campus-analytics')} />
+      </Section>
     </Screen>
   );
 }

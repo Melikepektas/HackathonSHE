@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert } from 'react-native';
 import { canTransition } from '../../../src/algorithms/index.ts';
 import { ReservationCard } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
@@ -9,7 +9,6 @@ import { useSingleAction } from '../../../src/components/restaurant/useSingleAct
 import { TextField } from '../../../src/components/shared/index.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
 import { api } from '../../../src/services/index.ts';
-import { typography } from '../../../src/theme/index.ts';
 import type { Reservation, ReservationStatus } from '../../../src/types/index.ts';
 
 const STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'no_show'];
@@ -60,12 +59,11 @@ export default function ReservationsManage() {
   };
 
   const all = data?.reservations ?? [];
-  const names = new Map(data?.menu.map((m) => [m.id, m.name]));
+  const items = new Map(data?.menu.map((m) => [m.id, m]));
   const shown = all.filter((r) => r.status === status && r.pickupCode.toUpperCase().includes(query.trim().toUpperCase()));
   return (
     <FormScreen inTabs>
-      <Header title={s.reservations.title} />
-      <Text style={typography.caption}>{s.reservations.payNote}</Text>
+      <Header title={s.reservations.title} subtitle={s.reservations.payNote} />
       {!data ? <LoadState error={error} reload={reload} /> : (
         <>
           <Chips
@@ -76,10 +74,10 @@ export default function ReservationsManage() {
           <TextField label={s.reservations.search} value={query} onChangeText={setQuery} autoCapitalize="characters" autoCorrect={false} />
           <SuccessNote text={done} />
           <ErrorNote error={failure ?? error} />
-          {shown.length === 0 ? <Empty text={s.reservations.empty} /> : null}
+          {shown.length === 0 ? <Empty icon="orders" text={s.reservations.empty} /> : null}
           {shown.map((r) => (
             <ReservationCard
-              key={r.id} reservation={r} name={names.get(r.menuItemId)} busy={busy && busyId === r.id} locked={busy}
+              key={r.id} reservation={r} item={items.get(r.menuItemId)} busy={busy && busyId === r.id} locked={busy}
               onMove={(next) => move(r, next)}
             />
           ))}

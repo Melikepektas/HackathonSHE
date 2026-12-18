@@ -5,10 +5,10 @@ import { useAuth } from '../../hooks/useAuth.tsx';
 import { useI18n } from '../../i18n/index.tsx';
 import { api } from '../../services/index.ts';
 import type { Restaurant } from '../../types/index.ts';
-import { Button, Card, TextField } from '../shared/index.ts';
+import { Button, TextField } from '../shared/index.ts';
 import { isTime, parseWhole } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
-import { ErrorNote } from './ui.tsx';
+import { ErrorNote, FormGroup } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
 
 export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
@@ -50,19 +50,27 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
   };
 
   return (
-    <Card>
-      <TextField label={s.profile.name} maxLength={80} {...field('name')} />
-      <TextField label={s.profile.description} maxLength={300} multiline {...field('description')} />
-      <TextField label={s.profile.cuisine} maxLength={40} {...field('cuisine')} />
-      <TextField label={s.profile.location} maxLength={80} {...field('location')} />
-      <TextField label={s.profile.phone} maxLength={20} keyboardType="phone-pad" {...field('phone')} />
-      <TextField label={s.profile.contactEmail} maxLength={80} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} {...field('contactEmail')} />
-      <TextField label={s.profile.open} maxLength={5} keyboardType="numbers-and-punctuation" {...field('openTime')} />
-      <TextField label={s.profile.close} maxLength={5} keyboardType="numbers-and-punctuation" {...field('closeTime')} />
-      <TextField label={s.profile.wait} maxLength={3} keyboardType="number-pad" {...field('wait')} />
-      <TextField label={s.profile.walk} maxLength={3} keyboardType="number-pad" {...field('walk')} />
+    <>
+      <FormGroup icon="store" title={s.form.basics}>
+        <TextField label={s.profile.name} maxLength={80} {...field('name')} />
+        <TextField label={s.profile.description} maxLength={300} multiline {...field('description')} />
+        <TextField label={s.profile.cuisine} maxLength={40} {...field('cuisine')} />
+        <TextField label={s.profile.location} maxLength={80} {...field('location')} />
+      </FormGroup>
+      <FormGroup icon="clock" title={s.profile.hours}>
+        <TextField label={s.profile.open} maxLength={5} keyboardType="numbers-and-punctuation" {...field('openTime')} />
+        <TextField label={s.profile.close} maxLength={5} keyboardType="numbers-and-punctuation" {...field('closeTime')} />
+      </FormGroup>
+      <FormGroup icon="phone" title={s.profile.contact}>
+        <TextField label={s.profile.phone} maxLength={20} keyboardType="phone-pad" {...field('phone')} />
+        <TextField label={s.profile.contactEmail} maxLength={80} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} {...field('contactEmail')} />
+      </FormGroup>
+      <FormGroup icon="pin" title={s.profile.times}>
+        <TextField label={s.profile.wait} maxLength={3} keyboardType="number-pad" {...field('wait')} />
+        <TextField label={s.profile.walk} maxLength={3} keyboardType="number-pad" {...field('walk')} />
+      </FormGroup>
       <ErrorNote error={failure} />
       <Button title={s.common.save} onPress={() => void run(save)} loading={busy} />
-    </Card>
+    </>
   );
 }

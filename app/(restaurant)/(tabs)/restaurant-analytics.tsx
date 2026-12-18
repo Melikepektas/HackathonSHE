@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { money, percent, riskRows, summarize } from '../../../src/components/restaurant/logic.ts';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
-import { Bar, Empty, ErrorNote, Header, LoadState, Row, Section, Stat, StatGrid, TrendBars } from '../../../src/components/restaurant/ui.tsx';
+import { Bar, Empty, ErrorNote, Header, Hero, LoadState, Row, Section, Stat, StatGrid, TrendBars } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
 import { Card, Screen } from '../../../src/components/shared/index.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
@@ -20,26 +20,36 @@ export default function RestaurantAnalytics() {
     <Screen>
       <Header title={s.analytics.title} />
       <ErrorNote error={error} />
-      <StatGrid>
-        <Stat label={s.analytics.total} value={sum.total} />
-        <Stat label={s.analytics.completed} value={sum.completed} />
-        <Stat label={s.analytics.rescueSold} value={sum.rescuedMeals} />
-        <Stat label={s.analytics.revenue} value={money(sum.rescueRevenue)} />
-        <Stat label={s.dashboard.stock} value={data.menu.reduce((n, m) => n + m.inventory, 0)} />
-        <Stat label={s.analytics.highRisk} value={highRisk} />
-        <Stat label={t('impact.wasteAvoided')} value={`${sum.wasteKg.toFixed(1)} kg`} />
-        <Stat label={t('impact.co2Avoided')} value={`${sum.co2Kg.toFixed(1)} kg`} />
-      </StatGrid>
-      <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
-      {sum.completionRate !== null ? (
-        <Card>
-          <Row label={s.analytics.completion} value={percent(sum.completionRate, locale)} />
-          <Bar ratio={sum.completionRate} color={colors.primary} />
-        </Card>
-      ) : null}
+      <Hero
+        icon="rescue"
+        label={s.analytics.rescueSold}
+        value={sum.rescuedMeals}
+        facts={[{ value: money(sum.rescueRevenue), label: s.analytics.revenue }]}
+      />
+      <Section title={s.analytics.results}>
+        <StatGrid>
+          <Stat icon="orders" label={s.analytics.total} value={sum.total} />
+          <Stat icon="check" label={s.analytics.completed} value={sum.completed} />
+          <Stat icon="box" label={s.dashboard.stock} value={data.menu.reduce((n, m) => n + m.inventory, 0)} />
+          <Stat icon="alert" color={highRisk ? colors.error : undefined} label={s.analytics.highRisk} value={highRisk} />
+        </StatGrid>
+        {sum.completionRate !== null ? (
+          <Card>
+            <Row label={s.analytics.completion} value={percent(sum.completionRate, locale)} />
+            <Bar ratio={sum.completionRate} color={colors.primary} />
+          </Card>
+        ) : null}
+      </Section>
+      <Section title={s.analytics.impact}>
+        <StatGrid>
+          <Stat icon="rescue" label={t('impact.wasteAvoided')} value={`${sum.wasteKg.toFixed(1)} kg`} />
+          <Stat icon="cloud" label={t('impact.co2Avoided')} value={`${sum.co2Kg.toFixed(1)} kg`} />
+        </StatGrid>
+        <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
+      </Section>
       <Section title={s.analytics.trend}><Card><TrendBars days={sum.trend} /></Card></Section>
       <Section title={s.analytics.popular}>
-        {sum.popular.length === 0 ? <Empty text={s.analytics.noPopular} /> : (
+        {sum.popular.length === 0 ? <Empty icon="chart" text={s.analytics.noPopular} /> : (
           <Card>
             {sum.popular.map((p) => (
               <View key={p.menuItemId} style={{ gap: spacing.xs }}>

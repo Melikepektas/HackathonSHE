@@ -37,6 +37,17 @@ export function minutesToClosing(r: Pick<Restaurant, 'openTime' | 'closeTime'>, 
   return m <= 0 && r.closeTime < r.openTime && minutesUntil(r.openTime, now) <= 0 ? m + 1440 : m;
 }
 
+export type OpenState = 'open' | 'before' | 'closed';
+
+/** Is the kitchen open now, opening later today, or done for the day? */
+export function openState(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now: Date): OpenState {
+  const left = minutesToClosing(r, now);
+  const overnight = r.closeTime < r.openTime;
+  if (overnight) return left > 0 ? 'open' : 'before';
+  if (minutesUntil(r.openTime, now) > 0) return 'before';
+  return left > 0 ? 'open' : 'closed';
+}
+
 export interface PickupOption { key: string; hours: number | null; end: Date }
 
 export function pickupOptions(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now: Date): PickupOption[] {

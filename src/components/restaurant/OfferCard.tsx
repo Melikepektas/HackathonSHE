@@ -4,14 +4,18 @@ import { Alert, Text, View } from 'react-native';
 import { interpolate, useI18n } from '../../i18n/index.tsx';
 import { api } from '../../services/index.ts';
 import { colors, spacing, typography } from '../../theme/index.ts';
-import type { RescueOffer } from '../../types/index.ts';
-import { Badge, Card } from '../shared/index.ts';
+import type { MenuItem, RescueOffer, RescueOfferStatus } from '../../types/index.ts';
+import { Card } from '../shared/index.ts';
 import { dateTime, money, percent } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
-import { Bar, ErrorNote, Link, Row } from './ui.tsx';
+import { ActionButton, ActionRow, Bar, Callout, ErrorNote, Meta, Pill, Thumb } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
 
-export function OfferCard({ offer: o, name, stock, onChanged }: { offer: RescueOffer; name?: string; stock?: number; onChanged: () => void }) {
+const OFFER_COLOR: Record<RescueOfferStatus, string> = {
+  active: colors.success, sold_out: colors.primary, expired: colors.warning, closed: colors.textMuted, cancelled: colors.error,
+};
+
+export function OfferCard({ offer: o, item, onChanged }: { offer: RescueOffer; item?: MenuItem; onChanged: () => void }) {
   const s = useRestaurantStrings();
   const { t, locale } = useI18n();
   const [error, setError] = useState<string | null>(null);
@@ -34,25 +38,31 @@ export function OfferCard({ offer: o, name, stock, onChanged }: { offer: RescueO
     ]);
 
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <Text style={[typography.subheading, { flex: 1 }]}>{`${name ?? s.common.removedItem} · ${t(`portion.${o.portionSize}`)}`}</Text>
-        <Badge label={t(`offerStatus.${state}`)} color={state === 'active' ? colors.secondary : colors.border} />
+    <Card style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Thumb category={item?.category} imageUrl={item?.imageUrl} />
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Text style={typography.subheading}>{`${item?.name ?? s.common.removedItem} · ${t(`portion.${o.portionSize}`)}`}</Text>
+          <Pill label={t(`offerStatus.${state}`)} color={OFFER_COLOR[state]} />
+        </View>
       </View>
-      <Row label={s.rescue.original} value={money(o.originalPrice)} />
-      <Row label={s.rescue.price} value={money(o.rescuePrice)} />
-      <Row label={s.rescue.discount} value={percent(1 - o.rescuePrice / o.originalPrice, locale)} />
-      <Bar ratio={o.remaining / o.quantity} />
-      <Text style={typography.caption}>
-        {`${interpolate(s.rescue.remainingOf, { remaining: o.remaining, quantity: o.quantity })} · ${interpolate(s.rescue.until, { time: dateTime(o.pickupEnd) })}`}
-      </Text>
-      {state === 'active' && stock !== undefined && stock < o.remaining ? <ErrorNote error={interpolate(s.rescue.shortStock, { count: stock })} /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
+        <Text style={[typography.title, { color: colors.primary }]}>{money(o.rescuePrice)}</Text>
+        <Text style={[typography.body, { color: colors.textMuted, textDecorationLine: 'line-through' }]} accessibilityLabel={`${s.rescue.original} ${money(o.originalPrice)}`}>{money(o.originalPrice)}</Text>
+        <Pill label={interpolate(s.rescue.off, { percent: percent(1 - o.rescuePrice / o.originalPrice, locale) })} />
+      </View>
+      <Bar ratio={o.remaining / o.quantity} color={state === 'active' ? colors.secondary : colors.textMuted} />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+        <Meta icon="box" text={interpolate(s.rescue.remainingOf, { remaining: o.remaining, quantity: o.quantity })} />
+        <Meta icon="clock" text={interpolate(s.rescue.until, { time: dateTime(o.pickupEnd) })} />
+      </View>
+      {state === 'active' && item && item.inventory < o.remaining ? <Callout icon="alert" color={colors.warning} text={interpolate(s.rescue.shortStock, { count: item.inventory })} /> : null}
       <ErrorNote error={error} />
       {state === 'active' ? (
-        <View style={{ flexDirection: 'row', gap: spacing.xl }}>
-          <Link label={s.common.edit} onPress={() => router.push({ pathname: '/rescue-edit', params: { offerId: o.id } })} />
-          <Link danger label={s.rescue.close} onPress={close} />
-        </View>
+        <ActionRow>
+          <ActionButton icon="edit" title={s.common.edit} onPress={() => router.push({ pathname: '/rescue-edit', params: { offerId: o.id } })} />
+          <ActionButton icon="close" variant="danger" title={s.rescue.close} onPress={close} />
+        </ActionRow>
       ) : null}
     </Card>
   );

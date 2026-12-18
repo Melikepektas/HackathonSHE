@@ -2,16 +2,18 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useAdminStrings } from '../../../src/components/admin/strings.ts';
-import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, Row, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
+import { ActionButton, ActionRow, Chips, Empty, ErrorNote, FormScreen, Header, IconCircle, LoadState, Meta, Pill, Row, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
 import { useSingleAction } from '../../../src/components/restaurant/useSingleAction.ts';
-import { Button, Card, TextField } from '../../../src/components/shared/index.ts';
+import { Card, TextField } from '../../../src/components/shared/index.ts';
 import { useApi } from '../../../src/hooks/useApi.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
 import { api } from '../../../src/services/index.ts';
-import { spacing, typography } from '../../../src/theme/index.ts';
+import { colors, spacing, typography } from '../../../src/theme/index.ts';
 import type { ApprovalStatus, Restaurant } from '../../../src/types/index.ts';
 
 const STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
+
+const APPROVAL_COLOR: Record<ApprovalStatus, string> = { pending: colors.warning, approved: colors.success, rejected: colors.error };
 
 export default function AdminApprovals() {
   const strings = useAdminStrings();
@@ -57,25 +59,28 @@ export default function AdminApprovals() {
           <TextField label={s.search} value={query} onChangeText={setQuery} />
           <SuccessNote text={done} />
           <ErrorNote error={failure ?? error} />
-          {shown.length === 0 ? <Empty text={s.empty} /> : null}
+          {shown.length === 0 ? <Empty icon="store" text={s.empty} /> : null}
           {shown.map((r) => (
-            <Card key={r.id}>
-              <Text style={typography.subheading}>{r.name}</Text>
-              {r.description ? <Text style={typography.body}>{r.description}</Text> : null}
-              <Row label={s.location} value={r.location} />
-              {r.phone ? <Row label={strings.approvals.phone} value={r.phone} /> : null}
-              {r.contactEmail ? <Row label={strings.approvals.email} value={r.contactEmail} /> : null}
-              <Row label={s.cuisine} value={r.cuisine} />
-              <Row label={s.hours} value={`${r.openTime}–${r.closeTime}`} />
-              <Row label={s.walk} value={interpolate(s.minutes, { count: r.walkMinutes })} />
-              <Row label={s.wait} value={interpolate(s.minutes, { count: r.avgWaitMinutes })} />
-              {r.approvalStatus !== 'approved' ? (
-                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                  <Button style={{ flex: 1 }} title={s.approve} onPress={() => ask(r, 'approved')} loading={busy && busyId === r.id} disabled={busy} />
-                  {r.approvalStatus === 'pending' ? (
-                    <Button style={{ flex: 1 }} title={s.reject} variant="danger" onPress={() => ask(r, 'rejected')} disabled={busy} />
-                  ) : null}
+            <Card key={r.id} style={{ gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <IconCircle name="store" size={48} />
+                <View style={{ flex: 1, gap: spacing.xs }}>
+                  <Text style={typography.subheading}>{r.name}</Text>
+                  <Pill label={s[r.approvalStatus]} color={APPROVAL_COLOR[r.approvalStatus]} />
                 </View>
+              </View>
+              {r.description ? <Text style={typography.body}>{r.description}</Text> : null}
+              <Row icon="pin" label={s.location} value={r.location} />
+              {r.phone ? <Row icon="phone" label={s.phone} value={r.phone} /> : null}
+              {r.contactEmail ? <Row icon="mail" label={s.email} value={r.contactEmail} /> : null}
+              {!r.phone && !r.contactEmail ? <Meta icon="info" text={s.noContact} /> : null}
+              <Row icon="menu" label={s.cuisine} value={r.cuisine || '–'} />
+              <Row icon="clock" label={s.hours} value={`${r.openTime}–${r.closeTime}`} />
+              {r.approvalStatus !== 'approved' ? (
+                <ActionRow>
+                  <ActionButton variant="primary" icon="check" title={s.approve} onPress={() => ask(r, 'approved')} loading={busy && busyId === r.id} disabled={busy} />
+                  {r.approvalStatus === 'pending' ? <ActionButton variant="danger" icon="close" title={s.reject} onPress={() => ask(r, 'rejected')} disabled={busy} /> : null}
+                </ActionRow>
               ) : null}
             </Card>
           ))}

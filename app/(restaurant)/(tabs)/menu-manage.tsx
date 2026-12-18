@@ -23,9 +23,9 @@ export default function MenuManage() {
         <>
           <ErrorNote error={error} />
           {data.menu.length > 3 ? <TextField label={s.menu.search} value={query} onChangeText={setQuery} /> : null}
-          {items.length === 0 ? <Empty text={data.menu.length ? s.menu.noMatch : s.menu.empty} /> : null}
+          {items.length === 0 ? <Empty icon="menu" text={data.menu.length ? s.menu.noMatch : s.menu.empty} /> : null}
           {items.map((item) => (
-            <MenuItemCard key={item.id} item={item} promised={promisedUnits(item.id, data.offers)} onChanged={reload} />
+            <MenuItemCard key={item.id} item={item} restaurant={data.restaurant} promised={promisedUnits(item.id, data.offers)} onChanged={reload} />
           ))}
         </>
       )}

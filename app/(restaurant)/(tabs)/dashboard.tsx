@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { dateTime, riskRows, summarize } from '../../../src/components/restaurant/logic.ts';
+import { dateTime, openState, riskRows, summarize } from '../../../src/components/restaurant/logic.ts';
 import { RiskCard } from '../../../src/components/restaurant/RiskCard.tsx';
+import { STATUS_COLOR } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
-import { Empty, ErrorNote, Header, LoadState, Section, Stat, StatGrid } from '../../../src/components/restaurant/ui.tsx';
+import { Empty, ErrorNote, Header, Hero, LoadState, Pill, QuickAction, Section, Stat, StatGrid, Thumb } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
-import { Badge, Button, Card, Screen } from '../../../src/components/shared/index.ts';
+import { Card, Screen } from '../../../src/components/shared/index.ts';
 import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
 import { colors, spacing, typography } from '../../../src/theme/index.ts';
 
@@ -20,48 +21,69 @@ export default function RestaurantDashboard() {
   const sum = summarize(reservations, menu, now);
   const rows = riskRows(menu, restaurant, reservations, offers, now);
   const high = rows.filter((r) => r.risk.category === 'high');
-  const names = new Map(menu.map((m) => [m.id, m.name]));
+  const items = new Map(menu.map((m) => [m.id, m]));
+  const count = (status: 'pending' | 'confirmed') => reservations.filter((r) => r.status === status).length;
+  const hours = {
+    open: interpolate(s.dashboard.openUntil, { time: restaurant.closeTime }),
+    before: interpolate(s.dashboard.opensAt, { time: restaurant.openTime }),
+    closed: s.dashboard.closedNow,
+  }[openState(restaurant, now)];
 
   return (
     <Screen>
-      <Header title={restaurant.name} action={{ label: s.dashboard.profile, onPress: () => router.push('/restaurant-profile') }} />
-      <Badge label={s.profile[restaurant.approvalStatus]} />
+      <Header title={restaurant.name} subtitle={hours} action={{ label: s.dashboard.profile, icon: 'store', onPress: () => router.push('/restaurant-profile') }} />
       <ErrorNote error={error} />
 
+      <Hero
+        icon="orders"
+        label={s.dashboard.activeReservations}
+        value={sum.active}
+        facts={[{ value: count('pending'), label: s.dashboard.toConfirm }, { value: count('confirmed'), label: s.dashboard.toPickUp }]}
+        onPress={() => router.navigate('/reservations-manage')}
+      />
+
       <StatGrid>
-        <Stat label={s.dashboard.activeReservations} value={sum.active} />
-        <Stat label={s.dashboard.stock} value={menu.reduce((n, m) => n + m.inventory, 0)} />
-        <Stat label={s.dashboard.activeOffers} value={offers.length} />
-        <Stat label={s.dashboard.mealsRescued} value={sum.rescuedMeals} />
-        <Stat label={t('impact.wasteAvoided')} value={`${sum.wasteKg.toFixed(1)} kg`} note={t('impact.estimateNote')} />
+        <Stat icon="alert" color={high.length ? colors.error : undefined} label={s.dashboard.highRiskItems} value={high.length} onPress={() => router.push('/waste-risk')} />
+        <Stat icon="box" label={s.dashboard.stock} value={menu.reduce((n, m) => n + m.inventory, 0)} onPress={() => router.navigate('/menu-manage')} />
+        <Stat icon="tag" label={s.dashboard.activeOffers} value={offers.length} onPress={() => router.navigate('/rescue-manage')} />
+        <Stat icon="rescue" label={s.dashboard.mealsRescued} value={sum.rescuedMeals} onPress={() => router.navigate('/restaurant-analytics')} />
       </StatGrid>
 
       <Section title={s.dashboard.quickActions}>
-        <Button title={s.dashboard.createOffer} onPress={() => router.push('/rescue-form')} />
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Button style={{ flex: 1 }} variant="ghost" title={s.dashboard.addItem} onPress={() => router.push('/menu-form')} />
-          <Button style={{ flex: 1 }} variant="ghost" title={s.dashboard.updateInventory} onPress={() => router.navigate('/menu-manage')} />
-        </View>
-        <Button variant="ghost" title={s.dashboard.manageReservations} onPress={() => router.navigate('/reservations-manage')} />
+        <StatGrid>
+          <QuickAction icon="plus" label={s.dashboard.addItem} onPress={() => router.push('/menu-form')} />
+          <QuickAction icon="box" label={s.dashboard.updateInventory} onPress={() => router.navigate('/menu-manage')} />
+          <QuickAction icon="tag" label={s.dashboard.createOffer} onPress={() => router.push('/rescue-form')} />
+          <QuickAction icon="orders" label={s.dashboard.manageReservations} onPress={() => router.navigate('/reservations-manage')} />
+        </StatGrid>
       </Section>
 
       <Section title={s.dashboard.riskTitle} action={rows.length ? { label: s.common.seeAll, onPress: () => router.push('/waste-risk') } : undefined}>
         <Text style={typography.caption}>
-          {high.length ? interpolate(s.dashboard.highRisk, { count: high.length }) : rows.length ? s.dashboard.noHighRisk : s.dashboard.noStock}
+          {high.length ? interpolate(s.dashboard.highRisk, { count: high.length }) : rows.length ? s.dashboard.allCalm : s.dashboard.noStock}
         </Text>
-        {(high.length ? high : rows).slice(0, 2).map((row) => <RiskCard key={row.item.id} row={row} restaurant={restaurant} now={now} />)}
+        {(high.length ? high.slice(0, 2) : rows.slice(0, 1)).map((row) => <RiskCard key={row.item.id} row={row} restaurant={restaurant} now={now} />)}
+      </Section>
+
+      <Section title={s.analytics.impact}>
+        <Card>
+          <Text style={[typography.title, { color: colors.primary }]}>{`${sum.wasteKg.toFixed(1)} kg`}</Text>
+          <Text style={typography.body}>{t('impact.wasteAvoided')}</Text>
+          <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
+        </Card>
       </Section>
 
       <Section title={s.dashboard.activity}>
-        {reservations.length === 0 ? <Empty text={s.dashboard.noActivity} /> : (
-          <Card>
-            {reservations.slice(0, 5).map((r) => (
-              <View key={r.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing.sm, paddingVertical: spacing.xs }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={typography.body}>{`${r.quantity} × ${names.get(r.menuItemId) ?? s.common.removedItem}`}</Text>
-                  <Text style={typography.caption}>{dateTime(r.createdAt)}</Text>
+        {reservations.length === 0 ? <Empty icon="orders" text={s.dashboard.noActivity} /> : (
+          <Card style={{ gap: spacing.lg }}>
+            {reservations.slice(0, 4).map((r) => (
+              <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                <Thumb category={items.get(r.menuItemId)?.category} imageUrl={items.get(r.menuItemId)?.imageUrl} size={40} />
+                <View style={{ flex: 1, gap: spacing.xs }}>
+                  <Text style={typography.subheading}>{`${r.quantity} × ${items.get(r.menuItemId)?.name ?? s.common.removedItem}`}</Text>
+                  <Pill label={t(`reservationStatus.${r.status}`)} color={STATUS_COLOR[r.status]} />
                 </View>
-                <Text style={[typography.caption, { color: colors.primary }]}>{t(`reservationStatus.${r.status}`)}</Text>
+                <Text style={typography.caption}>{dateTime(r.createdAt)}</Text>
               </View>
             ))}
           </Card>

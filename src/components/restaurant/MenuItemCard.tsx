@@ -1,18 +1,22 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
+import { effectiveWaitMinutes } from '../../algorithms/index.ts';
 import { interpolate, useI18n } from '../../i18n/index.tsx';
 import { api } from '../../services/index.ts';
-import { spacing, typography } from '../../theme/index.ts';
-import type { MenuItem, Result } from '../../types/index.ts';
-import { Badge, Button, Card, TextField } from '../shared/index.ts';
+import { colors, spacing, typography } from '../../theme/index.ts';
+import type { MenuItem, Restaurant, Result } from '../../types/index.ts';
+import { Card, TextField } from '../shared/index.ts';
 import { money, parseWhole, pendingFor } from './logic.ts';
 import { closeOffers } from './offerActions.ts';
 import { useRestaurantStrings } from './strings.ts';
-import { Link, Row } from './ui.tsx';
+import { ActionButton, ActionRow, Meta, Pill, Thumb } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
 
-export function MenuItemCard({ item, promised, onChanged }: { item: MenuItem; promised: number; onChanged: () => void }) {
+/** At or below this the stock badge turns amber. Display only; risk comes from the shared algorithm. */
+const LOW_STOCK = 5;
+
+export function MenuItemCard({ item, restaurant, promised, onChanged }: { item: MenuItem; restaurant: Restaurant; promised: number; onChanged: () => void }) {
   const s = useRestaurantStrings();
   const { t } = useI18n();
   const [stock, setStock] = useState(String(item.inventory));
@@ -74,27 +78,43 @@ export function MenuItemCard({ item, promised, onChanged }: { item: MenuItem; pr
       ? s.menu.allergensNone
       : interpolate(s.menu.allergensList, { list: item.allergens.map((a) => s.allergens[a]).join(', ') });
 
+  const tags = [s.categories[item.category], diet, item.isHalal ? s.menu.halal : null].filter(Boolean).join(' · ');
+  const wait = interpolate(item.waitMinutes == null ? s.menu.waitAverage : s.menu.wait, { count: effectiveWaitMinutes(item, restaurant) });
+
   return (
-    <Card>
-      <Text style={typography.subheading}>{item.name}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
-        <Badge label={s.categories[item.category]} />
-        {diet ? <Badge label={diet} /> : null}
-        {item.isHalal ? <Badge label={s.menu.halal} /> : null}
-        {!item.isAvailable ? <Badge label={s.menu.hidden} color="transparent" /> : null}
+    <Card style={{ gap: spacing.md }}>
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
+        <Thumb category={item.category} imageUrl={item.imageUrl} size={64} />
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <Text style={typography.subheading}>{item.name}</Text>
+          <Text style={typography.caption}>{tags}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs }}>
+            <Pill
+              label={item.inventory > 0 ? interpolate(s.menu.inStock, { count: item.inventory }) : s.menu.soldOut}
+              color={item.inventory === 0 ? colors.error : item.inventory <= LOW_STOCK ? colors.warning : colors.success}
+            />
+            {!item.isAvailable ? <Pill label={s.menu.hidden} color={colors.textMuted} /> : null}
+          </View>
+        </View>
       </View>
-      {item.portions.map((p) => <Row key={p.size} label={t(`portion.${p.size}`)} value={`${money(p.price)} · ${p.calories} kcal`} />)}
-      <Text style={typography.caption}>{allergens}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        {item.portions.map((p) => (
+          <View key={p.size} style={{ flexGrow: 1, flexBasis: 84, padding: spacing.sm, borderRadius: 10, backgroundColor: colors.background }}>
+            <Text style={typography.caption}>{t(`portion.${p.size}`)}</Text>
+            <Text style={typography.subheading}>{money(p.price)}</Text>
+            <Text style={{ fontSize: 12, color: colors.textMuted }}>{`${p.calories} kcal`}</Text>
+          </View>
+        ))}
+      </View>
+      <Meta icon="clock" text={wait} />
+      <Meta icon={item.allergens === null ? 'alert' : 'info'} text={allergens} />
       <TextField label={s.menu.stock} value={stock} onChangeText={setStock} keyboardType="number-pad" maxLength={4} error={error} />
-      {stock !== String(item.inventory) ? <Button title={s.menu.updateStock} onPress={saveStock} loading={busy} /> : null}
-      <View style={{ flexDirection: 'row', gap: spacing.xl, flexWrap: 'wrap' }}>
-        <Link label={s.common.edit} onPress={() => router.push({ pathname: '/menu-form', params: { id: item.id } })} />
-        <Link
-          label={item.isAvailable ? s.menu.hide : s.menu.show}
-          onPress={toggleVisible}
-        />
-        <Link danger label={s.menu.delete} onPress={remove} />
-      </View>
+      {stock !== String(item.inventory) ? <ActionButton variant="primary" icon="check" title={s.menu.updateStock} onPress={saveStock} loading={busy} /> : null}
+      <ActionRow>
+        <ActionButton icon="edit" title={s.common.edit} onPress={() => router.push({ pathname: '/menu-form', params: { id: item.id } })} />
+        <ActionButton icon={item.isAvailable ? 'eyeOff' : 'eye'} title={item.isAvailable ? s.menu.hide : s.menu.show} onPress={toggleVisible} />
+        <ActionButton variant="danger" icon="trash" title={s.menu.delete} onPress={remove} />
+      </ActionRow>
     </Card>
   );
 }

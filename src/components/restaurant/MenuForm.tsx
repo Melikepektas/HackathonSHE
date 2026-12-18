@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { interpolate, useI18n } from '../../i18n/index.tsx';
 import { api, type MenuItemInput } from '../../services/index.ts';
-import { typography } from '../../theme/index.ts';
+import { colors, radius, spacing, typography } from '../../theme/index.ts';
 import { ALLERGENS, type Allergen, type FoodCategory, type MenuItem, type PortionSize } from '../../types/index.ts';
-import { Button, Card, TextField } from '../shared/index.ts';
+import { Button, TextField } from '../shared/index.ts';
 import { dietConflicts, parseMoney, parseWhole } from './logic.ts';
 import { closeOffers } from './offerActions.ts';
 import { useRestaurantStrings } from './strings.ts';
-import { Chips, ErrorNote, Toggle } from './ui.tsx';
+import { Callout, Chips, ErrorNote, FormGroup, Meta, Toggle } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
 
 const SIZES: PortionSize[] = ['small', 'regular', 'large'];
+const LABEL = { ...typography.subheading, fontSize: 14 };
 type AllergenMode = 'unknown' | 'none' | 'some';
 interface PortionDraft { on: boolean; price: string; calories: string; grams: string }
 type Errors = Record<string, string | undefined>;
@@ -108,20 +109,20 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
 
   return (
     <>
-      <Card>
+      <FormGroup icon="menu" title={s.form.basics}>
         <TextField label={s.form.name} value={name} onChangeText={setName} maxLength={80} error={errors.name} />
         <TextField label={s.form.description} value={description} onChangeText={setDescription} maxLength={300} multiline />
-        <Text style={typography.subheading}>{s.form.category}</Text>
+        <Text style={LABEL}>{s.form.category}</Text>
         <Chips options={(Object.keys(s.categories) as FoodCategory[]).map((key) => ({ key, label: s.categories[key] }))} selected={[category]} onPress={setCategory} />
-      </Card>
+        <Toggle label={s.form.available} value={available} onChange={setAvailable} />
+      </FormGroup>
 
-      <Card>
-        <Text style={typography.subheading}>{s.form.portions}</Text>
+      <FormGroup icon="tag" title={s.form.portions}>
         {errors.portions ? <ErrorNote error={errors.portions} /> : null}
         {SIZES.map((size) => {
           const p = portions[size];
           return (
-            <Card key={size} style={{ padding: 0, shadowOpacity: 0, elevation: 0 }}>
+            <View key={size} style={{ gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.background }}>
               <Toggle label={t(`portion.${size}`)} value={p.on} onChange={(on) => togglePortion(size, on)} />
               {!p.on && item?.inactivePortions?.some((x) => x.size === size) ? <Text style={typography.caption}>{s.form.wasRemoved}</Text> : null}
               {p.on ? (
@@ -131,19 +132,29 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
                   <TextField label={s.form.grams} value={p.grams} onChangeText={(grams) => patchPortion(size, { grams })} keyboardType="number-pad" error={errors[`${size}.grams`]} />
                 </>
               ) : null}
-            </Card>
+            </View>
           );
         })}
-      </Card>
+      </FormGroup>
 
-      <Card>
-        <Text style={typography.subheading}>{s.form.allergens}</Text>
+      <FormGroup icon="box" title={s.form.inventory}>
+        {item ? <Meta icon="info" text={interpolate(s.menu.inStock, { count: item.inventory })} /> : (
+          <TextField label={s.form.stock} value={stock} onChangeText={setStock} keyboardType="number-pad" maxLength={4} error={errors.stock} />
+        )}
+        <TextField label={s.form.wait} value={wait} onChangeText={setWait} keyboardType="number-pad" maxLength={3} error={errors.wait} />
+      </FormGroup>
+
+      <FormGroup icon="salad" title={s.form.diet}>
+        <Toggle label={s.menu.vegetarian} value={vegetarian || vegan} onChange={(v) => { setVegetarian(v); if (!v) setVegan(false); }} />
+        <Toggle label={s.menu.vegan} value={vegan} onChange={(v) => { setVegan(v); if (v) setVegetarian(true); }} />
+        <Toggle label={s.menu.halal} value={halal} onChange={setHalal} />
+        <Text style={LABEL}>{s.form.allergens}</Text>
         <Chips<AllergenMode>
           options={[{ key: 'unknown', label: s.form.allergenUnknown }, { key: 'none', label: s.form.allergenNone }, { key: 'some', label: s.form.allergenSome }]}
           selected={[mode]}
           onPress={setMode}
         />
-        {mode === 'unknown' ? <Text style={typography.caption}>{s.form.unknownNote}</Text> : null}
+        {mode === 'unknown' ? <Callout icon="info" color={colors.warning} text={s.form.unknownNote} /> : null}
         {mode === 'some' ? (
           <Chips
             options={ALLERGENS.map((key) => ({ key, label: s.allergens[key] }))}
@@ -153,20 +164,7 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
         ) : null}
         <ErrorNote error={errors.allergens ?? null} />
         <TextField label={s.form.ingredients} value={ingredients} onChangeText={setIngredients} maxLength={400} multiline />
-      </Card>
-
-      <Card>
-        <Text style={typography.subheading}>{s.form.diet}</Text>
-        <Toggle label={s.menu.vegetarian} value={vegetarian || vegan} onChange={(v) => { setVegetarian(v); if (!v) setVegan(false); }} />
-        <Toggle label={s.menu.vegan} value={vegan} onChange={(v) => { setVegan(v); if (v) setVegetarian(true); }} />
-        <Toggle label={s.menu.halal} value={halal} onChange={setHalal} />
-      </Card>
-
-      <Card>
-        {item ? null : <TextField label={s.form.stock} value={stock} onChangeText={setStock} keyboardType="number-pad" maxLength={4} error={errors.stock} />}
-        <TextField label={s.form.wait} value={wait} onChangeText={setWait} keyboardType="number-pad" maxLength={3} error={errors.wait} />
-        <Toggle label={s.form.available} value={available} onChange={setAvailable} />
-      </Card>
+      </FormGroup>
 
       <ErrorNote error={failure} />
       <Button title={s.common.save} onPress={() => void run(submit)} loading={busy} />
