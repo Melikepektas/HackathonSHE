@@ -52,9 +52,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(deviceLocale());
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY).then((v) => {
-      if (v === 'en' || v === 'tr') setLocaleState(v);
-    });
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((v) => {
+        if (v === 'en' || v === 'tr') setLocaleState(v);
+      })
+      .catch(() => {}); // storage unavailable: keep device language
   }, []);
 
   const setLocale = useCallback((l: Locale) => {

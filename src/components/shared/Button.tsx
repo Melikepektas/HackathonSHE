@@ -1,32 +1,51 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from 'react-native';
-import { colors, radius, spacing } from '../../theme/index.ts';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { buttonColors, radius, spacing } from '../../theme/index.ts';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/** 'soft' added in v2; existing variants unchanged. */
+type Variant = 'primary' | 'secondary' | 'soft' | 'ghost' | 'danger';
 
 export function Button({
-  title, onPress, variant = 'primary', disabled, loading, style,
-}: { title: string; onPress?: () => void; variant?: Variant; disabled?: boolean; loading?: boolean; style?: ViewStyle }) {
-  const bg = { primary: colors.primary, secondary: colors.secondary, ghost: 'transparent', danger: colors.error }[variant];
-  const fg = variant === 'ghost' ? colors.primary : colors.onPrimary;
+  title, onPress, variant = 'primary', disabled, loading, style, icon, accessibilityLabel,
+}: {
+  title: string;
+  onPress?: () => void;
+  variant?: Variant;
+  disabled?: boolean;
+  loading?: boolean;
+  style?: ViewStyle;
+  /** Optional leading icon, e.g. <AppIcon name="check" size={18} color="#fff" /> */
+  icon?: ReactNode;
+  accessibilityLabel?: string;
+}) {
+  const c = disabled ? buttonColors.disabled : buttonColors[variant];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
-        variant === 'ghost' && styles.ghost,
+        { backgroundColor: pressed ? c.pressed : c.bg, borderColor: c.border },
         style,
       ]}
     >
-      {loading ? <ActivityIndicator color={fg} /> : <Text style={[styles.text, { color: fg }]}>{title}</Text>}
+      {loading ? (
+        <ActivityIndicator color={c.fg} />
+      ) : (
+        <View style={styles.row}>
+          {icon}
+          <Text style={[styles.text, { color: c.fg }]}>{title}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: radius.md, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center' },
-  ghost: { borderWidth: 1, borderColor: colors.primary },
+  base: { minHeight: 48, borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   text: { fontSize: 16, fontWeight: '600' },
 });
