@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+/*
+ * GreenBite design tokens.
+ * Every color/font used in the UI comes from here, so the whole app
+ * stays visually consistent. Use them as Tailwind classes, e.g.
+ * bg-primary, text-ink, bg-cream, text-discount, border-mint.
+ */
+@theme {
+  --color-primary: #245c45;
+  --color-primary-dark: #1b4635;
+  --color-primary-soft: #e6f0ea;
+  --color-mint: #a8d5ba;
+  --color-cream: #f8f7f2;
+  --color-discount: #ffb347;
+  --color-danger: #e85d5d;
+  --color-ink: #26332d;
+  --color-line: #e4e3da;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(38 51 45 / 0.04), 0 8px 24px -8px rgb(38 51 45 / 0.12);
+  --shadow-float: 0 2px 4px rgb(38 51 45 / 0.06), 0 24px 48px -16px rgb(38 51 45 / 0.28);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}
