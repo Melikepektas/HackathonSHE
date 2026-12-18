@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ColorValue, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../../i18n/index.tsx';
 import { colors, radius, shadow, spacing, typography } from '../../theme/index.ts';
@@ -61,7 +61,7 @@ export function openTab(href: string) {
   router.navigate(href as Parameters<typeof router.navigate>[0]);
 }
 
-export const tabIcon = (name: IconName) => ({ color }: { color: string }) => <Icon name={name} size={24} color={color} />;
+export const tabIcon = (name: IconName) => ({ color }: { color: ColorValue }) => <Icon name={name} size={24} color={color} />;
 export const tabOptions = {
   headerShown: false,
   tabBarActiveTintColor: colors.primary,

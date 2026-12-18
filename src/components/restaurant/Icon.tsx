@@ -1,4 +1,4 @@
-import { Image } from 'react-native';
+import { Image, type ColorValue } from 'react-native';
 import { colors } from '../../theme/index.ts';
 
 // Lucide line icons as tintable PNGs, so no icon package is needed. License: icons/LICENSE.txt
@@ -51,6 +51,6 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** Decorative: always pair it with a visible text label. */
-export function Icon({ name, size = 20, color = colors.primary }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 20, color = colors.primary }: { name: IconName; size?: number; color?: ColorValue }) {
   return <Image source={ICONS[name]} style={{ width: size, height: size, tintColor: color }} accessible={false} />;
 }
