@@ -6,3 +6,4 @@ export { DemoBanner } from './DemoBanner.tsx';
 export { Badge, RiskBadge } from './Badge.tsx';
 export { LanguageToggle } from './LanguageToggle.tsx';
 export { RoleGate, HOME_ROUTE } from './RoleGate.tsx';
+export { ConnectionError } from './ConnectionError.tsx';

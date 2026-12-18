@@ -45,6 +45,9 @@ export const en = {
     invalidPickupWindow: 'Pickup end must be after pickup start.',
     invalidPhone: 'Enter a valid phone number.',
     invalidWaitTime: 'Waiting time must be between 0 and 240 minutes.',
+    notEnoughStock: 'Not enough unpromised stock for this many units.',
+    network: 'Connection problem. Check your internet and try again.',
+    noProfile: 'Your profile could not be found. Please log in again.',
   },
   },
   errors: {
