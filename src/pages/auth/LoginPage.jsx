@@ -62,7 +62,7 @@ export default function LoginPage({ role }) {
       </form>
 
       <p className="mt-8 text-center text-sm text-ink/60">
-        New to GreenBite?{' '}
+        New to ReBite?{' '}
         <Link to={ROLES[role].signupPath} className="font-semibold text-primary hover:underline">
           Create a {ROLES[role].label.toLowerCase()} account
         </Link>

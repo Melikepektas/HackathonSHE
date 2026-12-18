@@ -1,4 +1,4 @@
-# GreenBite
+# ReBite
 
 Sustainable campus food recommendation platform for university students and campus restaurants.
 

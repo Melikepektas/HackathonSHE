@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * GreenBite design tokens.
+ * ReBite design tokens.
  * Every color/font used in the UI comes from here, so the whole app
  * stays visually consistent. Use them as Tailwind classes, e.g.
  * bg-primary, text-ink, bg-cream, text-discount, border-mint.

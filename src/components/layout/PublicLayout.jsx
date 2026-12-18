@@ -47,7 +47,7 @@ function Footer() {
         </div>
         <div className="text-sm text-ink/50 md:text-right">
           <p>Prototype build — uses sample data only.</p>
-          <p className="mt-1">© {CURRENT_YEAR} GreenBite</p>
+          <p className="mt-1">© {CURRENT_YEAR} ReBite</p>
         </div>
       </div>
     </footer>

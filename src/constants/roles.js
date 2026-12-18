@@ -1,4 +1,4 @@
-// The two account types in GreenBite and the routes that belong to each.
+// The two account types in ReBite and the routes that belong to each.
 export const ROLES = {
   student: {
     id: 'student',

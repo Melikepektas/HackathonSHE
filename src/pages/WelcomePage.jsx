@@ -134,7 +134,7 @@ function Hero() {
             <span className="text-primary">before it becomes waste.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink/65">
-            GreenBite matches students with meals that fit their diet, budget and the time between
+            ReBite matches students with meals that fit their diet, budget and the time between
             classes — and helps campus restaurants sell food before it goes to waste.
           </p>
 

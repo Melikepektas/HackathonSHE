@@ -31,7 +31,7 @@ export default function Logo({ to = '/', inverted = false, className = '' }) {
     <Link
       to={to}
       className={`inline-flex items-center gap-2.5 rounded-xl ${className}`}
-      aria-label="GreenBite home"
+      aria-label="ReBite home"
     >
       <LogoMark inverted={inverted} />
       <span
@@ -39,7 +39,7 @@ export default function Logo({ to = '/', inverted = false, className = '' }) {
           inverted ? 'text-cream' : 'text-ink'
         }`}
       >
-        Green<span className={inverted ? 'text-mint' : 'text-primary'}>Bite</span>
+        Re<span className={inverted ? 'text-mint' : 'text-primary'}>Bite</span>
       </span>
     </Link>
   )
