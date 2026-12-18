@@ -8,7 +8,9 @@ import {
   offerableStock,
   withEffectiveStatus,
   calculateImpact,
+  buildAnalytics,
   rankLeaderboard,
+  ecoAwardsForReservation,
   isStrongPassword,
   isUniversityEmail,
   isValidEmail,
@@ -76,14 +78,14 @@ const toRestaurant = (r: Row): Restaurant => ({
   walkMinutes: r.walk_minutes, openTime: hhmm(r.open_time), closeTime: hhmm(r.close_time),
   avgWaitMinutes: r.avg_wait_minutes, cuisine: r.cuisine, approvalStatus: r.approval_status,
   rating: r.rating == null ? null : Number(r.rating),
-  phone: r.phone ?? null, contactEmail: r.contact_email ?? null,
+  phone: r.phone ?? null, contactEmail: r.contact_email ?? null, imageUrl: r.image_url ?? null,
 });
 const fromRestaurant = (p: Partial<Restaurant>): Row => {
   const m: Row = {};
   const map: [keyof Restaurant, string][] = [
     ['name', 'name'], ['description', 'description'], ['location', 'location'], ['walkMinutes', 'walk_minutes'],
     ['openTime', 'open_time'], ['closeTime', 'close_time'], ['avgWaitMinutes', 'avg_wait_minutes'], ['cuisine', 'cuisine'],
-    ['phone', 'phone'], ['contactEmail', 'contact_email'],
+    ['phone', 'phone'], ['contactEmail', 'contact_email'], ['imageUrl', 'image_url'],
   ];
   for (const [k, c] of map) if (p[k] !== undefined) m[c] = p[k];
   return m;
@@ -490,6 +492,22 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
         toOffer,
       );
     },
+    async getRestaurantAnalytics(restaurantId) {
+      const [res, items, offers] = await Promise.all([
+        sb.from('reservations').select('*').eq('restaurant_id', restaurantId),
+        sb.from('menu_items').select(MENU_SELECT).eq('restaurant_id', restaurantId),
+        sb.from('rescue_offers').select('*').eq('restaurant_id', restaurantId),
+      ]);
+      const error = res.error ?? items.error ?? offers.error;
+      if (error) return fail(errKey(error));
+      const reservations = (res.data ?? []).map(toReservation);
+      // Restaurants can't read students' EcoPoints rows (RLS), so recompute what these reservations earned.
+      const eco = reservations.flatMap((r) => ecoAwardsForReservation(r).map((a, i) => ({ id: `${r.id}-${i}`, userId: r.userId, points: a.points, reason: a.reason, sourceKey: a.sourceKey, createdAt: r.completedAt ?? r.createdAt })));
+      return ok({
+        restaurantId,
+        ...buildAnalytics({ reservations, menuItems: (items.data ?? []).map(toMenuItemRaw), offers: (offers.data ?? []).map(toOffer), ecoTransactions: eco }),
+      });
+    },
     async listRestaurantOffers(restaurantId, filter = 'all') {
       const { data, error } = await sb.from('rescue_offers').select('*').eq('restaurant_id', restaurantId).order('created_at', { ascending: false });
       if (error) return fail(errKey(error));
@@ -551,6 +569,35 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
           restaurants: all.filter((u) => u.role === 'restaurant').length,
           pendingRestaurants: all.filter((u) => u.role === 'restaurant' && u.status === 'pending').length,
           admins: all.filter((u) => u.role === 'admin').length,
+        },
+      });
+    },
+    async getCampusAnalytics() {
+      const users = await this.listUsers();
+      if (!users.ok) return users; // admin check happens in admin_list_users
+      const [rs, res, items, offers, eco] = await Promise.all([
+        sb.from('restaurants').select('approval_status'),
+        sb.from('reservations').select('*'),
+        sb.from('menu_items').select(MENU_SELECT),
+        sb.from('rescue_offers').select('*'),
+        sb.from('eco_points_transactions').select('*'),
+      ]);
+      const error = rs.error ?? res.error ?? items.error ?? offers.error ?? eco.error;
+      if (error) return fail(errKey(error));
+      const statuses = ((rs.data ?? []) as Row[]).map((r) => r.approval_status as string);
+      return ok({
+        ...buildAnalytics({
+          reservations: (res.data ?? []).map(toReservation),
+          menuItems: (items.data ?? []).map(toMenuItemRaw),
+          offers: (offers.data ?? []).map(toOffer),
+          ecoTransactions: (eco.data ?? []).map(toEco),
+        }),
+        users: users.data.counts,
+        restaurants: {
+          total: statuses.length,
+          approved: statuses.filter((s) => s === 'approved').length,
+          pending: statuses.filter((s) => s === 'pending').length,
+          rejected: statuses.filter((s) => s === 'rejected').length,
         },
       });
     },

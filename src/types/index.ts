@@ -112,6 +112,8 @@ export interface Restaurant {
   phone?: string | null;
   /** Public business contact email shown to students (not the owner's login email). Optional. */
   contactEmail?: string | null;
+  /** Optional cover image (https URL). Render with <FoodImage>, which falls back to a placeholder. */
+  imageUrl?: string | null;
 }
 
 export interface PortionOption {
@@ -336,6 +338,14 @@ export interface AdminUserCounts {
   restaurants: number;
   pendingRestaurants: number;
   admins: number;
+}
+
+/** Restaurant counts by approval status. */
+export interface RestaurantCounts {
+  total: number;
+  approved: number;
+  pending: number;
+  rejected: number;
 }
 
 export interface AdminUserQuery {

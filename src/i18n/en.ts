@@ -147,6 +147,8 @@ export const en = {
     'warn.allergenUnknown': 'Allergen information not provided. Ask staff before eating',
     'group.coverage': '{{count}} of {{total}} members have a safe, affordable option',
     'group.favorites': '{{count}} member(s) will find a favourite here',
+    'group.walkOk': '{{minutes}} min walk, fine for everyone',
+    'group.walkTooFar': '{{minutes}} min walk, too far for {{count}} member(s)',
     'group.notEveryone': 'Not everyone has a suitable option',
   } as Record<string, string>,
 };

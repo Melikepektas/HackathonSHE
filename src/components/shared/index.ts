@@ -7,3 +7,8 @@ export { Badge, RiskBadge } from './Badge.tsx';
 export { LanguageToggle } from './LanguageToggle.tsx';
 export { RoleGate, HOME_ROUTE } from './RoleGate.tsx';
 export { ConnectionError } from './ConnectionError.tsx';
+export { AppIcon, ICONS, tabBarIcon, type IconName } from './AppIcon.tsx';
+export { LoadingState, EmptyState, ErrorState } from './States.tsx';
+export { StatusBadge, ToneBadge } from './StatusBadge.tsx';
+export { MetricCard, MetricGrid } from './MetricCard.tsx';
+export { FoodImage } from './FoodImage.tsx';

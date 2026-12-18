@@ -148,6 +148,8 @@ export const tr: Dictionary = {
     'warn.allergenUnknown': 'Alerjen bilgisi verilmemiş. Yemeden önce personele sor',
     'group.coverage': '{{total}} üyeden {{count}} kişi için güvenli ve uygun fiyatlı seçenek var',
     'group.favorites': '{{count}} üye burada favorisini bulabilir',
+    'group.walkOk': '{{minutes}} dk yürüme, herkes için uygun',
+    'group.walkTooFar': '{{minutes}} dk yürüme, {{count}} üye için fazla uzak',
     'group.notEveryone': 'Herkes için uygun seçenek yok',
   },
 };

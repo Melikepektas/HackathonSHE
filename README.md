@@ -4,6 +4,8 @@
 
 Built with Expo (SDK 58) + Expo Router, React Native, TypeScript and Supabase. It runs in **Expo Go**, and the app is in English and Turkish.
 
+> **Presenting?** See [DEMO.md](DEMO.md) for the 5-minute flow and known limitations.
+
 ## Quick start (demo mode, no backend needed)
 
 ```bash
@@ -29,7 +31,7 @@ On the login screen you can also tap a demo account to sign in. Demo login is **
 ## Live mode (Supabase)
 
 1. Create a Supabase project.
-2. Run `supabase/migrations/20261218000000_init.sql` in the SQL editor (or `supabase db push`).
+2. Run every file in `supabase/migrations/` in filename order in the SQL editor (or `supabase db push`).
 3. Optionally run the statements in `supabase/seed.sql` to restrict email domains and promote your first admin.
 4. `cp .env.example .env` and fill in `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Use the **anon** key only. Never put the service-role key in the app.
 5. Restart `npx expo start`.
