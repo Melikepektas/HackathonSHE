@@ -1,0 +1,33 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { MenuItemCard } from '../../../src/components/restaurant/MenuItemCard.tsx';
+import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
+import { Empty, ErrorNote, Header, LoadState } from '../../../src/components/restaurant/ui.tsx';
+import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
+import { Button, Screen, TextField } from '../../../src/components/shared/index.ts';
+import { useI18n } from '../../../src/i18n/index.tsx';
+
+export default function MenuManage() {
+  const s = useRestaurantStrings();
+  const { locale } = useI18n();
+  const { data, error, reload } = useRestaurantData();
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLocaleLowerCase(locale);
+  const items = (data?.menu ?? []).filter((m) => m.name.toLocaleLowerCase(locale).includes(q));
+  return (
+    <Screen>
+      <Header title={s.menu.title} />
+      <Button title={s.menu.add} onPress={() => router.push('/menu-form')} />
+      {!data ? <LoadState error={error} reload={reload} /> : (
+        <>
+          <ErrorNote error={error} />
+          {data.menu.length > 3 ? <TextField label={s.menu.search} value={query} onChangeText={setQuery} /> : null}
+          {items.length === 0 ? <Empty text={data.menu.length ? s.menu.noMatch : s.menu.empty} /> : null}
+          {items.map((item) => (
+            <MenuItemCard key={item.id} item={item} hasReservations={data.reservations.some((r) => r.menuItemId === item.id)} onChanged={reload} />
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}
