@@ -40,3 +40,14 @@ export function filterNewAwards(awards: EcoAward[], existing: Pick<EcoPointsTran
 export function totalEcoPoints(txs: Pick<EcoPointsTransaction, 'points' | 'userId'>[], userId: string): number {
   return txs.filter((t) => t.userId === userId).reduce((s, t) => s + t.points, 0);
 }
+
+/** Ranks rows by points desc, then rescued meals desc, then name. Equal points+meals share a rank. */
+export function rankLeaderboard<T extends { ecoPoints: number; rescuedMeals: number; displayName: string }>(rows: T[]): (T & { rank: number })[] {
+  const sorted = rows.slice().sort((a, b) => b.ecoPoints - a.ecoPoints || b.rescuedMeals - a.rescuedMeals || a.displayName.localeCompare(b.displayName));
+  let rank = 0;
+  return sorted.map((r, i) => {
+    const prev = sorted[i - 1];
+    if (!prev || prev.ecoPoints !== r.ecoPoints || prev.rescuedMeals !== r.rescuedMeals) rank = i + 1;
+    return { ...r, rank };
+  });
+}

@@ -108,6 +108,10 @@ export interface Restaurant {
   cuisine: string;
   approvalStatus: ApprovalStatus;
   rating?: number | null;
+  /** Public business phone shown to students. Optional. */
+  phone?: string | null;
+  /** Public business contact email shown to students (not the owner's login email). Optional. */
+  contactEmail?: string | null;
 }
 
 export interface PortionOption {
@@ -118,6 +122,12 @@ export interface PortionOption {
   calories: number;
   /** Estimated weight in grams, used for impact estimates. */
   grams: number;
+  /**
+   * false = removed/deactivated by the restaurant. Service responses only include
+   * inactive portions in `MenuItem.inactivePortions` (for restaurant management),
+   * never in `MenuItem.portions`. Old reservations for that size stay valid.
+   */
+  isActive: boolean;
 }
 
 export interface MenuItem {
@@ -136,7 +146,16 @@ export interface MenuItem {
    * which is different from `[]` (known to contain none of the listed allergens).
    */
   allergens: Allergen[] | null;
+  /** ACTIVE (selectable) portions only. */
   portions: PortionOption[];
+  /** Removed/deactivated portions. Only for restaurant management screens; may be omitted. */
+  inactivePortions?: PortionOption[];
+  /**
+   * Item-specific estimated waiting time in MINUTES (>= 0).
+   * null/undefined = not set → falls back to `Restaurant.avgWaitMinutes`
+   * (use `effectiveWaitMinutes(item, restaurant)` from algorithms).
+   */
+  waitMinutes?: number | null;
   /** Units still available today. */
   inventory: number;
   /** Units prepared at start of day, used for waste risk. */
@@ -145,7 +164,18 @@ export interface MenuItem {
   imageUrl?: string | null;
 }
 
-export type RescueOfferStatus = 'active' | 'sold_out' | 'expired' | 'cancelled';
+/**
+ * - active: can be reserved (until pickupEnd)
+ * - sold_out: remaining reached 0
+ * - expired: pickupEnd passed (computed by the service even if the DB row still says active)
+ * - closed: restaurant closed it manually
+ * - cancelled: menu item was removed
+ * Only `active` offers accept new reservations. Reservations are never deleted.
+ */
+export type RescueOfferStatus = 'active' | 'sold_out' | 'expired' | 'closed' | 'cancelled';
+
+/** Filters for `api.listRestaurantOffers`. 'history' = everything except active. */
+export type RescueOfferFilter = 'all' | 'active' | 'history' | 'expired' | 'closed' | 'sold_out' | 'cancelled';
 
 export interface RescueOffer {
   id: string;
@@ -162,7 +192,26 @@ export interface RescueOffer {
   createdAt: string;
 }
 
-export type ReservationStatus = 'reserved' | 'completed' | 'cancelled' | 'no_show';
+/**
+ * Reservation lifecycle:
+ *   pending   → student created it; restaurant has not confirmed yet
+ *   confirmed → restaurant accepted; student can collect
+ *   completed → collected (terminal; awards EcoPoints)
+ *   cancelled → cancelled by student or restaurant (terminal; stock returned)
+ *   no_show   → confirmed but never collected (terminal)
+ * Allowed: pending→confirmed, pending→cancelled, confirmed→completed,
+ *          confirmed→cancelled, confirmed→no_show. See RESERVATION_TRANSITIONS.
+ */
+export type ReservationStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+/** Statuses that still hold stock / are waiting for pickup. */
+export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed'];
+export const RESERVATION_TRANSITIONS: Record<ReservationStatus, ReservationStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['completed', 'cancelled', 'no_show'],
+  completed: [],
+  cancelled: [],
+  no_show: [],
+};
 
 export interface Reservation {
   id: string;
@@ -178,7 +227,9 @@ export interface Reservation {
   status: ReservationStatus;
   pickupCode: string;
   createdAt: string;
+  confirmedAt?: string | null;
   completedAt?: string | null;
+  cancelledAt?: string | null;
 }
 
 export type FriendStatus = 'pending' | 'accepted' | 'declined';
@@ -242,6 +293,62 @@ export interface ImpactStats {
   moneySaved: number;
   ecoPoints: number;
   isEstimate: true;
+}
+
+// ---------- Leaderboard ----------
+
+/** Public leaderboard row: display name + points only, never email or health data. */
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  ecoPoints: number;
+  rescuedMeals: number;
+  isMe: boolean;
+}
+
+// ---------- Admin ----------
+
+/** 'active' for students/admins; restaurants mirror their approval status. */
+export type AccountStatus = 'active' | 'pending' | 'rejected';
+
+/** What an admin may see about a user. No passwords, tokens or health data. */
+export interface AdminUserSummary {
+  id: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  status: AccountStatus;
+  registeredAt: string | null;
+  /** Restaurant users: their restaurant id/name, if any. */
+  restaurantId?: string | null;
+  restaurantName?: string | null;
+  /** Students: number of non-cancelled reservations ever made. */
+  reservationCount?: number;
+}
+
+export interface AdminUserCounts {
+  totalUsers: number;
+  /** ALL registered student accounts. */
+  students: number;
+  /** Students with at least one non-cancelled reservation. Separate metric. */
+  activeStudents: number;
+  restaurants: number;
+  pendingRestaurants: number;
+  admins: number;
+}
+
+export interface AdminUserQuery {
+  role?: UserRole | 'all';
+  /** Case-insensitive match on name or email. */
+  search?: string;
+}
+
+export interface AdminUserList {
+  /** Users matching the query. */
+  users: AdminUserSummary[];
+  /** Counts over ALL users (ignore the query). */
+  counts: AdminUserCounts;
 }
 
 // ---------- Algorithm outputs ----------
