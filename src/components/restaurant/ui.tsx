@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ColorValue, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View, type ColorValue, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '../../i18n/index.tsx';
 import { colors, radius, shadow, spacing, typography } from '../../theme/index.ts';
@@ -66,7 +66,7 @@ export const tabOptions = {
   headerShown: false,
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.textMuted,
-  tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border },
+  tabBarStyle: { backgroundColor: colors.card, borderTopColor: colors.border, ...(Platform.OS === 'web' && { height: 62 }) },
   tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
   sceneStyle: { backgroundColor: colors.background },
 } as const;

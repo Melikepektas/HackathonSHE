@@ -78,7 +78,7 @@ export function Photo({
         source={remote ? { uri } : photos[item.category]}
         onError={() => fail(uri ?? '')}
         style={[
-          { width: '100%', aspectRatio: compact ? 3 : 2 },
+          { width: '100%', height: 'auto', aspectRatio: compact ? 3 : 2 },
           !remote && item.category === 'drink' && { tintColor: c.secondary },
         ]}
         resizeMode={!remote && item.category === 'drink' ? 'center' : 'cover'}

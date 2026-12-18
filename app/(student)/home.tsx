@@ -72,7 +72,7 @@ export default function Home() {
             source={require('@/components/student/art/1640777.jpg')}
             style={{
               width: width < 350 ? 68 : 90,
-              aspectRatio: 1,
+              height: width < 350 ? 68 : 90,
               borderRadius: 60,
               borderWidth: 3,
               borderColor: c.secondary,

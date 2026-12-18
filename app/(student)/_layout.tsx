@@ -2,7 +2,7 @@ import { AppIcon, LoadingState } from '@/components/shared';
 import { useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import { Tabs } from 'expo-router';
 
 import { RoleGate } from '@/components/shared';
@@ -81,7 +81,7 @@ export default function Layout() {
               tabBarAllowFontScaling: false,
               tabBarActiveTintColor: colors.primary,
               tabBarInactiveTintColor: colors.textMuted,
-              tabBarStyle: { backgroundColor: colors.card },
+              tabBarStyle: { backgroundColor: colors.card, ...(Platform.OS === 'web' && { height: 62 }) },
             }}
           >
             {tabs.map(([name, icon, title]) => (
