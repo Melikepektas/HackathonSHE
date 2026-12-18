@@ -19,6 +19,17 @@ export function withEffectiveStatus(offers: RescueOffer[], now = new Date()): Re
   return offers.map((o) => ({ ...o, status: effectiveOfferStatus(o, now) }));
 }
 
+/**
+ * Units of an item that a NEW offer (or an increase) may still promise:
+ * inventory minus what other active offers still hold.
+ */
+export function offerableStock(inventory: number, offers: Pick<RescueOffer, 'id' | 'menuItemId' | 'status' | 'remaining' | 'pickupEnd'>[], menuItemId: string, excludeOfferId?: string, now = new Date()): number {
+  const held = offers
+    .filter((o) => o.menuItemId === menuItemId && o.id !== excludeOfferId && o.status === 'active' && new Date(o.pickupEnd).getTime() > now.getTime())
+    .reduce((s, o) => s + o.remaining, 0);
+  return Math.max(0, inventory - held);
+}
+
 /** Number of offer units already claimed by reservations. */
 export const claimedUnits = (o: Pick<RescueOffer, 'quantity' | 'remaining'>) => Math.max(0, o.quantity - o.remaining);
 

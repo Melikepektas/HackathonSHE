@@ -46,6 +46,9 @@ export const tr: Dictionary = {
     invalidPickupWindow: 'Teslim bitişi, başlangıçtan sonra olmalı.',
     invalidPhone: 'Geçerli bir telefon numarası girin.',
     invalidWaitTime: 'Bekleme süresi 0 ile 240 dakika arasında olmalı.',
+    notEnoughStock: 'Bu kadar adet için yeterli serbest stok yok.',
+    network: 'Bağlantı sorunu. İnternetini kontrol edip tekrar dene.',
+    noProfile: 'Profiliniz bulunamadı. Lütfen tekrar giriş yapın.',
   },
   },
   errors: {

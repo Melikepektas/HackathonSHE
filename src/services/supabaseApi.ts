@@ -5,6 +5,7 @@ import {
   effectiveOfferStatus,
   isValidPhone,
   matchesOfferFilter,
+  offerableStock,
   withEffectiveStatus,
   calculateImpact,
   rankLeaderboard,
@@ -134,13 +135,16 @@ const toVote = (r: Row): GroupVote => ({
 const MENU_SELECT = '*, portion_options(*)';
 
 /** Map Supabase/Postgres errors to i18n keys when we raised them ourselves. */
-const errKey = (e: { message?: string } | null | undefined) => {
+export const errKey = (e: { message?: string } | null | undefined) => {
   const m = e?.message ?? 'errors.unknown';
   const known = m.match(/(auth\.errors\.\w+|errors\.\w+)/);
   if (known) return known[1];
   if (/Invalid login credentials/i.test(m)) return 'auth.errors.invalidCredentials';
   if (/already registered/i.test(m)) return 'auth.errors.emailTaken';
-  return m;
+  if (/network|fetch|timed? ?out|connection/i.test(m)) return 'errors.network';
+  // Never show raw database/driver messages to users.
+  console.warn('[ReBite] unexpected service error:', m);
+  return 'errors.unknown';
 };
 
 const validateContact = (x: { phone?: string | null; contactEmail?: string | null }) => {
@@ -161,9 +165,11 @@ async function wrap<T>(p: PromiseLike<{ data: any; error: any }>, map: (d: any) 
 }
 
 export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: string[] } = {}): ReBiteApi {
+  /** 'errors.noProfile' = the user really has no profile (treat as signed out); anything else is a temporary failure. */
   const sessionFor = async (userId: string): Promise<Result<Session>> => {
-    const { data, error } = await sb.from('profiles').select('*').eq('id', userId).single();
-    if (error || !data) return fail(errKey(error));
+    const { data, error } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+    if (error) return fail(errKey(error));
+    if (!data) return fail('errors.noProfile');
     return ok({ user: toProfile(data), source: 'live' });
   };
 
@@ -189,7 +195,8 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       const { data } = await sb.auth.getSession();
       if (!data.session) return ok(null);
       const s = await sessionFor(data.session.user.id);
-      return s.ok ? s : ok(null);
+      if (!s.ok && s.error === 'errors.noProfile') return ok(null);
+      return s; // a network failure is an error, NOT a logout
     },
     async signIn(email, password) {
       const { data, error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -228,7 +235,9 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       const { data } = sb.auth.onAuthStateChange(async (_e, s) => {
         if (!s) return cb(null);
         const r = await sessionFor(s.user.id);
-        cb(r.ok ? r.data : null);
+        if (r.ok) cb(r.data);
+        else if (r.error === 'errors.noProfile') cb(null);
+        // other failures (network): keep the current state instead of logging the user out
       });
       return () => data.subscription.unsubscribe();
     },
@@ -468,6 +477,10 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       if (!portion) return fail('errors.portionUnavailable');
       if (input.rescuePrice <= 0 || input.rescuePrice >= portion.price) return fail('errors.invalidRescuePrice');
       if (new Date(input.pickupEnd).getTime() <= new Date(input.pickupStart).getTime()) return fail('errors.invalidPickupWindow');
+      if (!Number.isInteger(input.quantity) || input.quantity < 1) return fail('errors.invalidQuantity');
+      const active = await sb.from('rescue_offers').select('*').eq('menu_item_id', input.menuItemId).eq('status', 'active');
+      if (active.error) return fail(errKey(active.error));
+      if (input.quantity > offerableStock(item.data.inventory, (active.data ?? []).map(toOffer), input.menuItemId)) return fail('errors.notEnoughStock');
       return wrap(
         sb.from('rescue_offers').insert({
           restaurant_id: restaurantId, menu_item_id: input.menuItemId, portion_size: input.portionSize,
@@ -490,6 +503,12 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       const next = { ...o, ...patch };
       if (next.rescuePrice <= 0 || next.rescuePrice >= o.originalPrice) return fail('errors.invalidRescuePrice');
       if (!Number.isInteger(next.quantity) || next.quantity < Math.max(1, claimedUnits(o))) return fail('errors.quantityBelowReserved');
+      const [item, active] = await Promise.all([
+        sb.from('menu_items').select('inventory').eq('id', o.menuItemId).single(),
+        sb.from('rescue_offers').select('*').eq('menu_item_id', o.menuItemId).eq('status', 'active'),
+      ]);
+      if (item.error || active.error) return fail(errKey(item.error ?? active.error));
+      if (next.quantity - claimedUnits(o) > offerableStock(item.data.inventory, (active.data ?? []).map(toOffer), o.menuItemId, o.id)) return fail('errors.notEnoughStock');
       if (new Date(next.pickupEnd).getTime() <= new Date(next.pickupStart).getTime()) return fail('errors.invalidPickupWindow');
       // The DB trigger recomputes `remaining` from quantity and units already claimed.
       return wrap(

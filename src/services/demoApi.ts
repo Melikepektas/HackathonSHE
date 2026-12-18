@@ -8,6 +8,7 @@ import {
   isActiveReservation,
   isValidPhone,
   matchesOfferFilter,
+  offerableStock,
   withEffectiveStatus,
   calculateImpact,
   ecoAwardsForReservation,
@@ -538,7 +539,8 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
       if (!m || !portion) return fail('errors.notFound');
       if (new Date(input.pickupEnd).getTime() <= new Date(input.pickupStart).getTime()) return fail('errors.invalidPickupWindow');
       if (input.rescuePrice <= 0 || input.rescuePrice >= portion.price) return fail('errors.invalidRescuePrice');
-      if (input.quantity < 1) return fail('errors.invalidQuantity');
+      if (!Number.isInteger(input.quantity) || input.quantity < 1) return fail('errors.invalidQuantity');
+      if (input.quantity > offerableStock(m.inventory, d.rescueOffers, m.id)) return fail('errors.notEnoughStock');
       const o = {
         id: uid('o'), restaurantId, menuItemId: m.id, portionSize: input.portionSize, originalPrice: portion.price,
         rescuePrice: input.rescuePrice, quantity: input.quantity, remaining: input.quantity,
@@ -566,6 +568,8 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
       if (next.rescuePrice <= 0 || next.rescuePrice >= o.originalPrice) return fail('errors.invalidRescuePrice');
       const claimed = claimedUnits(o);
       if (!Number.isInteger(next.quantity) || next.quantity < Math.max(1, claimed)) return fail('errors.quantityBelowReserved');
+      const item = d.menuItems.find((x) => x.id === o.menuItemId);
+      if (next.quantity - claimed > offerableStock(item?.inventory ?? 0, d.rescueOffers, o.menuItemId, o.id)) return fail('errors.notEnoughStock');
       if (new Date(next.pickupEnd).getTime() <= new Date(next.pickupStart).getTime()) return fail('errors.invalidPickupWindow');
       Object.assign(o, { rescuePrice: next.rescuePrice, quantity: next.quantity, remaining: next.quantity - claimed, pickupStart: next.pickupStart, pickupEnd: next.pickupEnd });
       if (o.remaining === 0) o.status = 'sold_out';

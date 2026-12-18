@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '../../hooks/useAuth.tsx';
 import { colors } from '../../theme/index.ts';
+import { ConnectionError } from './ConnectionError.tsx';
 import type { UserRole } from '../../types/index.ts';
 
 /**
@@ -10,7 +11,7 @@ import type { UserRole } from '../../types/index.ts';
  * signed-in user does not have `role` (or, for restaurants, is not approved yet).
  */
 export function RoleGate({ role, children }: { role: UserRole; children: ReactNode }) {
-  const { session, restaurant, loading } = useAuth();
+  const { session, restaurant, loading, error } = useAuth();
   if (loading) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}>
@@ -18,8 +19,9 @@ export function RoleGate({ role, children }: { role: UserRole; children: ReactNo
       </View>
     );
   }
-  if (!session) return <Redirect href="/login" />;
+  if (!session) return error ? <ConnectionError /> : <Redirect href="/login" />;
   if (session.user.role !== role) return <Redirect href="/" />;
+  if (role === 'restaurant' && !restaurant && error) return <ConnectionError />;
   if (role === 'restaurant' && restaurant?.approvalStatus !== 'approved') return <Redirect href="/pending" />;
   return <>{children}</>;
 }
