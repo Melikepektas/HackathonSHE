@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Button, Card, LanguageToggle, Screen, TextField } from '../../src/components/shared/index.ts';
@@ -11,8 +11,9 @@ import type { SelfRegisterRole } from '../../src/types/index.ts';
 export default function Register() {
   const { t } = useI18n();
   const { register } = useAuth();
+  const params = useLocalSearchParams<{ role?: string }>();
   // Admin is intentionally NOT offered here.
-  const [role, setRole] = useState<SelfRegisterRole>('student');
+  const [role, setRole] = useState<SelfRegisterRole>(params.role === 'restaurant' ? 'restaurant' : 'student');
   const [fullName, setFullName] = useState('');
   const [university, setUniversity] = useState('');
   const [email, setEmail] = useState('');

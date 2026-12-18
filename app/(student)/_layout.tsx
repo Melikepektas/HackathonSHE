@@ -100,7 +100,7 @@ export default function Layout() {
                 }}
               />
             ))}
-            {['smart', 'bookings', 'preferences', 'impact'].map((name) => (
+            {['smart', 'bookings', 'preferences', 'impact', 'sport'].map((name) => (
               <Tabs.Screen key={name} name={name} options={{ href: null }} />
             ))}
           </Tabs>
