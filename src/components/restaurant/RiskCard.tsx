@@ -70,7 +70,7 @@ export function RiskCard({ row, restaurant, now }: { row: RiskRow; restaurant: R
         <Fact icon="orders" value={pending} label={s.risk.demand} />
       </View>
       <Text style={typography.caption}>{risk.reasons.map(reason).join(' · ')}</Text>
-      <Callout icon={risk.category === 'low' || offerable === 0 ? 'check' : 'alert'} color={riskColor(risk.category)} text={offerable > 0 ? action : s.risk.allOffered} />
+      <Callout icon={risk.category === 'low' || offerable === 0 ? 'check' : 'alert'} color={riskColor(risk.category)} text={offerable === 0 ? s.risk.allOffered : left <= 0 ? s.risk.actionClosed : action} />
       {offerable > 0 && left > 0 ? (
         <Button
           title={s.risk.createOffer}
