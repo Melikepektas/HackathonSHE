@@ -1,32 +1,47 @@
-import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
-import { dateTime, money } from '../../../src/components/restaurant/logic.ts';
+import { useRef, useState } from 'react';
+import { Alert, Text } from 'react-native';
+import { ReservationCard } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
-import { Chips, Empty, ErrorNote, Header, LoadState, Row } from '../../../src/components/restaurant/ui.tsx';
+import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
-import { Badge, Button, Card, Screen, TextField } from '../../../src/components/shared/index.ts';
-import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
+import { TextField } from '../../../src/components/shared/index.ts';
+import { interpolate } from '../../../src/i18n/index.tsx';
 import { api } from '../../../src/services/index.ts';
-import { colors, spacing, typography } from '../../../src/theme/index.ts';
+import { typography } from '../../../src/theme/index.ts';
 import type { Reservation, ReservationStatus } from '../../../src/types/index.ts';
 
 const STATUSES: ReservationStatus[] = ['reserved', 'completed', 'cancelled', 'no_show'];
 
 export default function ReservationsManage() {
   const s = useRestaurantStrings();
-  const { t } = useI18n();
   const { data, error, reload } = useRestaurantData();
   const [status, setStatus] = useState<ReservationStatus>('reserved');
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const working = useRef(false);
 
   const update = async (r: Reservation, next: ReservationStatus) => {
+    if (working.current) return; // two quick taps must not send two updates
+    working.current = true;
     setBusyId(r.id);
-    const res = await api.setReservationStatus(r.id, next); // the service awards EcoPoints
-    setBusyId(null);
-    setFailure(res.ok ? null : res.error);
-    await reload();
+    setDone(null);
+    try {
+      // The service accepts any transition, so check that the student or another device did not change it first.
+      const latest = await api.listRestaurantReservations(r.restaurantId);
+      if (!latest.ok) setFailure(latest.error);
+      else if (latest.data.find((x) => x.id === r.id)?.status !== 'reserved') setFailure(s.reservations.changed);
+      else {
+        const res = await api.setReservationStatus(r.id, next); // the service awards EcoPoints
+        setFailure(res.ok ? null : res.error);
+        if (res.ok) setDone(interpolate(next === 'completed' ? s.reservations.completedNote : s.reservations.noShowNote, { code: r.pickupCode }));
+      }
+      await reload();
+    } finally {
+      setBusyId(null);
+      working.current = false;
+    }
   };
   const ask = (r: Reservation, next: 'completed' | 'no_show') => {
     const done = next === 'completed';
@@ -44,7 +59,7 @@ export default function ReservationsManage() {
   const names = new Map(data?.menu.map((m) => [m.id, m.name]));
   const shown = all.filter((r) => r.status === status && r.pickupCode.toUpperCase().includes(query.trim().toUpperCase()));
   return (
-    <Screen>
+    <FormScreen inTabs>
       <Header title={s.reservations.title} />
       <Text style={typography.caption}>{s.reservations.payNote}</Text>
       {!data ? <LoadState error={error} reload={reload} /> : (
@@ -55,28 +70,17 @@ export default function ReservationsManage() {
             onPress={setStatus}
           />
           <TextField label={s.reservations.search} value={query} onChangeText={setQuery} autoCapitalize="characters" autoCorrect={false} />
+          <SuccessNote text={done} />
           <ErrorNote error={failure ?? error} />
           {shown.length === 0 ? <Empty text={s.reservations.empty} /> : null}
           {shown.map((r) => (
-            <Card key={r.id}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <Text style={[typography.heading, { flex: 1, color: colors.primary }]} accessibilityLabel={`${s.reservations.code} ${r.pickupCode}`}>{r.pickupCode}</Text>
-                {r.rescueOfferId ? <Badge label={s.reservations.rescue} /> : null}
-              </View>
-              <Text style={typography.subheading}>{`${r.quantity} × ${names.get(r.menuItemId) ?? s.common.removedItem} · ${t(`portion.${r.portionSize}`)}`}</Text>
-              <Row label={s.reservations.total} value={money(r.unitPrice * r.quantity)} />
-              <Row label={s.reservationStatus[r.status]} value={dateTime(r.completedAt ?? r.createdAt)} />
-              <Text style={typography.caption}>{`${s.reservations.id}: ${r.id.slice(-8)}`}</Text>
-              {r.status === 'reserved' ? (
-                <>
-                  <Button title={s.reservations.complete} onPress={() => ask(r, 'completed')} loading={busyId === r.id} disabled={busyId !== null} />
-                  <Button title={s.reservations.noShow} variant="ghost" onPress={() => ask(r, 'no_show')} disabled={busyId !== null} />
-                </>
-              ) : null}
-            </Card>
+            <ReservationCard
+              key={r.id} reservation={r} name={names.get(r.menuItemId)} busy={busyId === r.id} locked={busyId !== null}
+              onComplete={() => ask(r, 'completed')} onNoShow={() => ask(r, 'no_show')}
+            />
           ))}
         </>
       )}
-    </Screen>
+    </FormScreen>
   );
 }

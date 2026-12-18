@@ -29,15 +29,24 @@ export function Link({ label, onPress, danger }: { label: string; onPress: () =>
   );
 }
 
-/** Pushed form screen: keeps the focused field above the keyboard and clears the home indicator. */
-export function FormScreen({ children }: { children: ReactNode }) {
+/** Leave pushed screens and open a tab of the current area. */
+export function openTab(href: string) {
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate(href as Parameters<typeof router.navigate>[0]);
+}
+
+/**
+ * Screen with inputs: keeps the focused field above the keyboard. Pushed screens also
+ * clear the home indicator; inside tabs (`inTabs`) the tab bar already does that.
+ */
+export function FormScreen({ children, inTabs }: { children: ReactNode; inTabs?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
     <Screen scroll={false} style={{ padding: 0 }}>
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: insets.bottom + spacing.xl }}
+        contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: (inTabs ? 0 : insets.bottom) + spacing.xl }}
       >
         {children}
       </ScrollView>
@@ -61,6 +70,11 @@ export function LoadState({ error, reload }: { error: string | null; reload: () 
 export function ErrorNote({ error }: { error: string | null }) {
   const { t } = useI18n();
   return error ? <Text accessibilityRole="alert" style={styles.error}>{t(error)}</Text> : null;
+}
+
+/** Confirmation that an action worked. */
+export function SuccessNote({ text }: { text: string | null }) {
+  return text ? <Text accessibilityRole="alert" style={styles.success}>{`✓ ${text}`}</Text> : null;
 }
 
 export const Empty = ({ text }: { text: string }) => <Card><Text style={typography.caption}>{text}</Text></Card>;
@@ -159,6 +173,7 @@ const styles = StyleSheet.create({
   linkText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
   center: { padding: spacing.xxl, alignItems: 'center' },
   error: { color: colors.error, fontSize: 14 },
+  success: { color: colors.success, fontSize: 15, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   stat: { flexGrow: 1, flexBasis: '45%', gap: spacing.xs },
   statValue: { fontSize: 24, fontWeight: '700', color: colors.primary },
