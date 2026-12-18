@@ -50,10 +50,14 @@ export default function SportPlan() {
   const key = 'rebite.student.sport.' + id;
   const [settings, setSettings] = useState<SportSettings | null>(null);
   // Midday, so restaurants that are closed right now still count for the week.
-  const q = useLoad(() => {
+  const q = useLoad(async () => {
     const now = new Date();
     now.setHours(12, 30, 0, 0);
-    return api.getRecommendations(id, { hunger: 'medium', now });
+    const [prefs, recs] = await Promise.all([api.getPreferences(id), api.getRecommendations(id, { hunger: 'medium', now })]);
+    if (!prefs.ok) return prefs;
+    if (!recs.ok) return recs;
+    // The shared budget check may use a rescue price; this plan shows regular prices, so compare those.
+    return { ok: true as const, data: recs.data.recommendations.filter((r) => r.portion.price <= prefs.data.dailyBudget) };
   }, [id]);
 
   useEffect(() => {
@@ -72,7 +76,7 @@ export default function SportPlan() {
     );
   };
 
-  const week = useMemo(() => (settings && q.data ? buildWeek(settings, q.data.recommendations) : null), [settings, q.data]);
+  const week = useMemo(() => (settings && q.data ? buildWeek(settings, q.data) : null), [settings, q.data]);
   const today = weekday(new Date());
 
   return (
@@ -120,7 +124,7 @@ export default function SportPlan() {
                 <View key={slot} style={{ gap: 8 }}>
                   <Text style={{ ...f.subheading, color: c.primary }}>{l(...SLOTS[slot])}</Text>
                   {pick ? (
-                    <Meal menuItem={pick.menuItem} restaurant={pick.restaurant} best={pick.portion.size} why={pick.reasons} refresh={q.reload} />
+                    <Meal menuItem={pick.menuItem} restaurant={pick.restaurant} best={pick.portion.size} refresh={q.reload} />
                   ) : (
                     <Note>{l('Bugünkü menüde sana uygun bir yemek bulunamadı.', 'No suitable meal on today’s menu.')}</Note>
                   )}
@@ -135,7 +139,7 @@ export default function SportPlan() {
                     <View key={slot} style={{ gap: 2 }}>
                       <Note>{l(...SLOTS[slot])}</Note>
                       <Text style={f.body}>
-                        {pick ? `${pick.menuItem.name} · ${pick.restaurant.name} · ${pick.portion.price} ₺` : l('Uygun yemek yok', 'No suitable meal')}
+                        {pick ? `${pick.menuItem.name} · ${pick.restaurant.name} · ${pick.portion.price}\u00A0₺` : l('Uygun yemek yok', 'No suitable meal')}
                       </Text>
                     </View>
                   ))}
