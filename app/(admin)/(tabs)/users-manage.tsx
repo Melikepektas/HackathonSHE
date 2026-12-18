@@ -20,7 +20,7 @@ const LIMIT = 50;
 export default function UsersManage() {
   const strings = useAdminStrings();
   const s = strings.users;
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const { data, error, reload } = useApi<Directory>(async (): Promise<Result<Directory>> => {
     const [users, restaurants] = await Promise.all([api.listUsers(), api.listRestaurants({ includeUnapproved: true })]);
     if (!users.ok) return users;
@@ -31,8 +31,9 @@ export default function UsersManage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
 
+  const roleName = (r: UserRole) => (r === 'student' ? t('auth.roleStudent') : r === 'restaurant' ? t('auth.roleRestaurant') : strings.settings.role);
+  // Only restaurant accounts have a status in the shared data model.
   const status = (u: Profile) => {
-    if (u.role !== 'restaurant') return s.active;
     const r = data?.restaurants.find((x) => x.ownerId === u.id);
     return r ? strings.approvals[r.approvalStatus] : s.noRestaurant;
   };
@@ -55,8 +56,8 @@ export default function UsersManage() {
             <Card key={u.id}>
               <Text style={typography.subheading}>{u.fullName}</Text>
               <Text style={typography.caption}>{u.email}</Text>
-              <Badge label={s[u.role]} />
-              <Row label={s.status} value={status(u)} />
+              <Badge label={roleName(u.role)} />
+              {u.role === 'restaurant' ? <Row label={s.status} value={status(u)} /> : null}
               <Row label={s.joined} value={dateOnly(u.createdAt)} />
             </Card>
           ))}
