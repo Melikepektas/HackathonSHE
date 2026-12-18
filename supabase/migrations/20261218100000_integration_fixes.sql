@@ -189,3 +189,22 @@ begin
     left join lateral (select * from public.restaurants rr where rr.owner_id = p.id order by rr.created_at limit 1) r on true;
 end $$;
 grant execute on function public.admin_list_users() to authenticated;
+
+-- ---------------------------------------------------------------- leaderboard
+-- Public ranking: display name + points + rescued meals only.
+create or replace function public.eco_leaderboard(p_scope text default 'campus', p_limit int default 20)
+returns table (user_id uuid, display_name text, eco_points int, rescued_meals int)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name,
+         coalesce((select sum(e.points) from public.eco_points_transactions e where e.user_id = p.id), 0)::int,
+         coalesce((select sum(r.quantity) from public.reservations r
+                   where r.user_id = p.id and r.status = 'completed' and r.rescue_offer_id is not null), 0)::int
+  from public.profiles p
+  where auth.uid() is not null and p.role = 'student'
+    and (p_scope = 'campus' or p.id = auth.uid() or exists (
+      select 1 from public.friendships f where f.status = 'accepted'
+        and ((f.requester_id = auth.uid() and f.addressee_id = p.id) or (f.addressee_id = auth.uid() and f.requester_id = p.id))))
+  order by 3 desc, 4 desc, 2
+  limit greatest(1, least(p_limit, 100));
+$$;
+grant execute on function public.eco_leaderboard(text, int) to authenticated;

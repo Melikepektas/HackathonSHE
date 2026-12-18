@@ -7,6 +7,7 @@ import {
   matchesOfferFilter,
   withEffectiveStatus,
   calculateImpact,
+  rankLeaderboard,
   isStrongPassword,
   isUniversityEmail,
   isValidEmail,
@@ -384,6 +385,14 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       return ok(calculateImpact({ userId, reservations, menuItems: (m.data ?? []).map(toMenuItemRaw), ecoTransactions: (e.data ?? []).map(toEco) }));
     },
 
+    async getLeaderboard(userId, scope = 'campus', limit = 20) {
+      const { data, error } = await sb.rpc('eco_leaderboard', { p_scope: scope, p_limit: limit });
+      if (error) return fail(errKey(error));
+      const rows = ((data ?? []) as Row[]).map((r) => ({
+        userId: r.user_id, displayName: r.display_name, ecoPoints: r.eco_points ?? 0, rescuedMeals: r.rescued_meals ?? 0, isMe: r.user_id === userId,
+      }));
+      return ok(rankLeaderboard(rows).slice(0, limit));
+    },
     getMyRestaurant: (ownerId) =>
       wrap(sb.from('restaurants').select('*').eq('owner_id', ownerId).maybeSingle(), (d) => (d ? toRestaurant(d) : null)),
     async updateRestaurant(id, patch) {

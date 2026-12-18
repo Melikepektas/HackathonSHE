@@ -185,3 +185,13 @@ test('student cancel from confirmed returns stock', async () => {
   assert.equal(after.ok && after.data.inventory, (before.ok ? before.data.inventory : 0) + 1);
   assert.equal((await api.cancelReservation('res-4')).ok, false);
 });
+
+test('leaderboard: campus and friends scope, no private fields', async () => {
+  const api = fresh();
+  await api.signIn('deniz@demo.edu', 'demo1234');
+  const lb = await api.getLeaderboard('u-deniz');
+  assert.ok(lb.ok && lb.data[0].userId === 'u-deniz' && lb.data[0].rank === 1 && lb.data[0].ecoPoints === 28 && lb.data[0].isMe);
+  assert.ok(lb.ok && lb.data.every((e) => !('email' in e)));
+  const fr = await api.getLeaderboard('u-ece', 'friends');
+  assert.ok(fr.ok && fr.data.map((e) => e.userId).sort().join() === 'u-deniz,u-ece');
+});

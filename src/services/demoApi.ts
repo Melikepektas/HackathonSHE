@@ -12,6 +12,7 @@ import {
   calculateImpact,
   ecoAwardsForReservation,
   filterNewAwards,
+  rankLeaderboard,
   isStrongPassword,
   isUniversityEmail,
   isValidEmail,
@@ -421,6 +422,17 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
       const d = await load();
       // Raw items (incl. removed portions/items) so history keeps its real weights.
       return ok(calculateImpact({ userId, reservations: d.reservations, menuItems: d.menuItems, ecoTransactions: d.ecoTransactions }));
+    },
+
+    async getLeaderboard(userId, scope = 'campus', limit = 20) {
+      const d = await load();
+      const friendIds = new Set(friendSummaries(d, userId).filter((f) => f.status === 'accepted').map((f) => f.user.id));
+      const students = d.users.filter((u) => u.role === 'student' && (scope === 'campus' || u.id === userId || friendIds.has(u.id)));
+      const rows = students.map((u) => {
+        const s = calculateImpact({ userId: u.id, reservations: d.reservations, menuItems: d.menuItems, ecoTransactions: d.ecoTransactions });
+        return { userId: u.id, displayName: u.fullName, ecoPoints: s.ecoPoints, rescuedMeals: s.rescuedMeals, isMe: u.id === userId };
+      });
+      return ok(rankLeaderboard(rows).slice(0, limit));
     },
 
     // ---------- Restaurant owner ----------

@@ -295,6 +295,18 @@ export interface ImpactStats {
   isEstimate: true;
 }
 
+// ---------- Leaderboard ----------
+
+/** Public leaderboard row: display name + points only, never email or health data. */
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  ecoPoints: number;
+  rescuedMeals: number;
+  isMe: boolean;
+}
+
 // ---------- Admin ----------
 
 /** 'active' for students/admins; restaurants mirror their approval status. */

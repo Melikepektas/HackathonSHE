@@ -16,6 +16,7 @@ import type {
   GroupRestaurantRecommendation,
   GroupVote,
   ImpactStats,
+  LeaderboardEntry,
   MenuItem,
   PortionOption,
   PortionSize,
@@ -137,6 +138,8 @@ export interface ReBiteApi {
   // ---- EcoPoints & impact ----
   listEcoTransactions(userId: string): Promise<Result<EcoPointsTransaction[]>>;
   getImpact(userId: string): Promise<Result<ImpactStats>>;
+  /** EcoPoints ranking of students. scope 'friends' = me + accepted friends. Ties share a rank. */
+  getLeaderboard(userId: string, scope?: 'campus' | 'friends', limit?: number): Promise<Result<LeaderboardEntry[]>>;
 
   // ---- Restaurant owner ----
   getMyRestaurant(ownerId: string): Promise<Result<Restaurant | null>>;

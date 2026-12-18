@@ -69,10 +69,10 @@ export const tr: Dictionary = {
     },
   },
   reservationStatus: {
-    pending: 'Onay bekliyor',
-    confirmed: 'Onaylandı',
-    completed: 'Teslim edildi',
-    cancelled: 'İptal edildi',
+    pending: 'Onay Bekliyor',
+    confirmed: 'Teslim Alınmayı Bekliyor',
+    completed: 'Tamamlandı',
+    cancelled: 'İptal Edildi',
     no_show: 'Gelmedi',
   },
   offerStatus: {

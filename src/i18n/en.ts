@@ -68,8 +68,8 @@ export const en = {
     },
   },
   reservationStatus: {
-    pending: 'Pending',
-    confirmed: 'Confirmed',
+    pending: 'Awaiting Confirmation',
+    confirmed: 'Ready for Pickup',
     completed: 'Completed',
     cancelled: 'Cancelled',
     no_show: 'No-show',
