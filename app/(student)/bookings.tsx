@@ -1,7 +1,7 @@
 import { Icon } from '@/components/student/visual';
 import { useRef } from 'react';
-import { Badge } from '@/components/shared';
-import { colors } from '@/theme';
+import { StatusBadge } from '@/components/shared';
+
 import { statusInfo, waitFor } from '@/components/student/contracts';
 import { Alert, View } from 'react-native';
 
@@ -67,21 +67,7 @@ export default function Bookings() {
             ?.filter((x) => x.info.active === active)
             .map((x) => (
               <Card key={x.id} style={{ borderRadius: 20, gap: 12 }}>
-                <Badge
-                  label={t(x.info.key)}
-                  color={
-                    x.status === 'confirmed'
-                      ? colors.primary
-                      : x.status === 'completed'
-                        ? colors.secondary
-                        : x.info.active
-                          ? colors.warning
-                          : colors.border
-                  }
-                  textColor={
-                    x.status === 'confirmed' ? colors.onPrimary : colors.text
-                  }
-                />
+                <StatusBadge reservation={x.status} />
                 <H>{x.name}</H>
                 {active && x.wait != null && (
                   <Note>

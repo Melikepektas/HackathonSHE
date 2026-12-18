@@ -1,10 +1,10 @@
-import { Icon } from '@/components/student/visual';
+import { AppIcon, LoadingState } from '@/components/shared';
 import { useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Text } from 'react-native';
+
 import { RoleGate } from '@/components/shared';
 import { colors } from '@/theme';
 import { useStudent, Limits } from '@/components/student/ui';
@@ -56,11 +56,11 @@ export default function Layout() {
   }
   const { width } = useWindowDimensions();
   const tabs = [
-    ['home', 'house', l(width < 350 ? 'Ana' : 'Ana sayfa', 'Home')],
-    ['explore', 'compass', l('Keşfet', 'Explore')],
-    ['rescue', 'leaf', l('Kurtar', 'Rescue')],
-    ['social', 'users', l('Sosyal', 'Social')],
-    ['profile', 'user-round', l('Profil', 'Profile')],
+    ['home', 'home', l(width < 350 ? 'Ana' : 'Ana sayfa', 'Home')],
+    ['explore', 'explore', l('Keşfet', 'Explore')],
+    ['rescue', 'rescue', l('Kurtar', 'Rescue')],
+    ['social', 'groups', l('Sosyal', 'Social')],
+    ['profile', 'profile', l('Profil', 'Profile')],
   ] as const;
   return (
     <RoleGate role="student">
@@ -91,10 +91,10 @@ export default function Layout() {
                 options={{
                   title,
                   tabBarIcon: ({ focused }) => (
-                    <Icon
+                    <AppIcon
                       name={icon}
+                      size={22}
                       color={focused ? colors.primary : colors.textMuted}
-                      size={focused ? 24 : 22}
                     />
                   ),
                 }}
@@ -106,7 +106,7 @@ export default function Layout() {
           </Tabs>
         </Limits.Provider>
       ) : (
-        <Text>{l('Yükleniyor…', 'Loading…')}</Text>
+        <LoadingState />
       )}
     </RoleGate>
   );

@@ -1,3 +1,4 @@
+import { FoodImage } from '@/components/shared';
 import { Photo } from '@/components/student/visual';
 import {
   contacts,
@@ -111,7 +112,17 @@ export default function Explore() {
       {places?.map(({ r, items, prefs }) => (
         <View key={r.id} style={{ gap: 10 }}>
           <Card>
-            {items[0] && <Photo compact item={items[0]} />}
+            {r.imageUrl?.trim().startsWith('https://') ? (
+              <FoodImage
+                key={r.imageUrl}
+                uri={r.imageUrl.trim()}
+                label={r.name}
+                category={items[0]?.category}
+                height={112}
+              />
+            ) : (
+              items[0] && <Photo compact item={items[0]} />
+            )}
             <H>{r.name}</H>
             <Note>
               {r.cuisine} · {r.location} · {r.walkMinutes}{' '}

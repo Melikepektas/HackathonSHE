@@ -1,15 +1,16 @@
 import { Icon } from './visual';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { createContext, useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { useAuth, useI18n } from '@/hooks';
 import { colors as c, typography as font } from '@/theme';
-import { Screen, Button } from '@/components/shared';
+import {
+  Screen,
+  EmptyState,
+  LoadingState,
+  ErrorState,
+} from '@/components/shared';
 import type { HungerLevel, Result } from '@/types';
 export const Limits = createContext({
   hunger: 'medium' as HungerLevel,
@@ -41,7 +42,7 @@ export function useLoad<T>(
   const [data, set] = useState<T>(),
     [error, fail] = useState(''),
     [n, bump] = useState(0);
-  const { l, t } = useStudent();
+  const { l } = useStudent();
   useFocusEffect(
     useCallback(() => {
       let live = true;
@@ -55,10 +56,10 @@ export function useLoad<T>(
             if (r.ok) {
               set(r.data);
               fail('');
-            } else fail(t(r.error));
+            } else fail(r.error);
           }
         } catch {
-          if (live) fail(l('Bağlantı hatası', 'Connection error'));
+          if (live) fail('errors.network');
         } finally {
           if (live && refreshMs) timer = setTimeout(load, refreshMs);
         }
@@ -75,14 +76,11 @@ export function useLoad<T>(
     data,
     reload,
     state: error ? (
-      <Button title={error + ' ↻'} onPress={reload} />
+      <ErrorState error={error} onRetry={reload} />
     ) : data === undefined ? (
-      <ActivityIndicator
-        accessibilityLabel={l('Yükleniyor…', 'Loading…')}
-        color={c.primary}
-      />
+      <LoadingState />
     ) : Array.isArray(data) && !data.length ? (
-      <Note>{l('Sonuç yok', 'No results')}</Note>
+      <EmptyState title={l('Sonuç yok', 'No results')} />
     ) : null,
   };
 }

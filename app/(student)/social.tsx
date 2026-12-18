@@ -2,7 +2,7 @@ import { Progress } from '@/components/student/visual';
 import { useState } from 'react';
 
 import { api } from '@/services';
-import { Card, Button } from '@/components/shared';
+import { Card, Button, ToneBadge, EmptyState } from '@/components/shared';
 
 import {
   Page,
@@ -159,8 +159,11 @@ export default function Social() {
 function Vote({ group }: { group: string }) {
   const { id, l, act, reason, t } = useStudent(),
     info = useLoad(() => api.getGroup(group), [group], 15000),
-    places = useLoad(() => api.getGroupRecommendations(group), [group]),
+    places = useLoad(() => api.getGroupRecommendations(group), [group], 15000),
     [walk, W] = useState('');
+  const visible = places.data?.filter(
+    (x) => !walk || x.restaurant.walkMinutes <= Number(walk),
+  );
   const d = info.data,
     winner = places.data?.find(
       (x) => x.restaurant.id === d?.group.decidedRestaurantId,
@@ -187,53 +190,69 @@ function Vote({ group }: { group: string }) {
       <Field
         num
         label={l(
-          'Grup için yürüyüş sınırı (dk, yerel filtre)',
-          'Group walk limit (min, local filter)',
+          'Ek filtre · En fazla yürüyüş (dk)',
+          'Extra filter · Max walk (min)',
         )}
         value={walk}
         set={W}
       />
       <Note>{t('app.allergyDisclaimer')}</Note>
       {places.state}
-      {places.data
-        ?.filter((x) => !walk || x.restaurant.walkMinutes <= +walk)
-        .map(({ restaurant: r, reasons }) => (
-          <Card key={r.id}>
-            <H>{r.name}</H>
-            <Note>
-              {r.walkMinutes} {l('dk yürüyüş', 'min walk')}
-            </Note>
-            <Note>{reasons.map((x) => reason(x)).join(' · ')}</Note>
-            <Progress
-              value={
-                (d?.tally.find((x) => x.restaurantId === r.id)?.votes ?? 0) /
-                Math.max(1, d?.members.length ?? 1)
-              }
-            />
-            <Button
-              variant={
-                d?.votes.some((x) => x.userId === id && x.restaurantId === r.id)
-                  ? 'primary'
-                  : 'ghost'
-              }
-              title={
-                (d?.votes.some(
-                  (x) => x.userId === id && x.restaurantId === r.id,
-                )
-                  ? '✓ '
-                  : '') +
-                l('Oy ver', 'Vote') +
-                ' · ' +
-                (d?.tally.find((x) => x.restaurantId === r.id)?.votes ?? 0)
-              }
-              onPress={() => act(api.castVote(group, id, r.id), info.reload)}
-            />
-          </Card>
-        ))}
+      {!!places.data?.length && !visible?.length && (
+        <EmptyState
+          title={l(
+            'Bu sürede restoran bulunamadı',
+            'No restaurants within this walking time',
+          )}
+          actionLabel={l('Filtreyi kaldır', 'Clear filter')}
+          onAction={() => W('')}
+        />
+      )}
+      {visible?.map(({ restaurant: r, reasons }) => (
+        <Card key={r.id}>
+          <H>{r.name}</H>
+          {reasons.map((x, i) =>
+            x.key === 'group.walkOk' || x.key === 'group.walkTooFar' ? (
+              <ToneBadge
+                key={i}
+                label={reason(x)}
+                tone={x.key === 'group.walkOk' ? 'success' : 'warning'}
+              />
+            ) : (
+              <Note key={i}>{reason(x)}</Note>
+            ),
+          )}
+          <Progress
+            value={
+              (d?.tally.find((x) => x.restaurantId === r.id)?.votes ?? 0) /
+              Math.max(1, d?.members.length ?? 1)
+            }
+          />
+          <Button
+            variant={
+              d?.votes.some((x) => x.userId === id && x.restaurantId === r.id)
+                ? 'primary'
+                : 'ghost'
+            }
+            title={
+              (d?.votes.some((x) => x.userId === id && x.restaurantId === r.id)
+                ? '✓ '
+                : '') +
+              l('Oy ver', 'Vote') +
+              ' · ' +
+              (d?.tally.find((x) => x.restaurantId === r.id)?.votes ?? 0)
+            }
+            onPress={() => act(api.castVote(group, id, r.id), info.reload)}
+          />
+        </Card>
+      ))}
       <Button
         variant="ghost"
         title={l('Oyları yenile', 'Refresh votes')}
-        onPress={info.reload}
+        onPress={() => {
+          info.reload();
+          places.reload();
+        }}
       />
     </>
   );

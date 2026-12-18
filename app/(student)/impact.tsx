@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Icon, Progress, type SymbolName } from '@/components/student/visual';
+import { Icon, Progress } from '@/components/student/visual';
 import { Chip, Row } from '@/components/student/ui';
 import { Text, View } from 'react-native';
 
 import { api } from '@/services';
-import { Card } from '@/components/shared';
+import { Card, MetricCard, MetricGrid } from '@/components/shared';
 import { colors as c, typography as f } from '@/theme';
 import {
   Page,
@@ -40,28 +40,33 @@ export default function Impact() {
               {t('impact.rescuedMeals')} · {a.rescuedMeals}
             </Text>
           </Card>
-          <Row>
-            <Metric
-              icon="utensils"
-              value={String(a.rescuedMeals)}
-              title={t('impact.rescuedMeals')}
+          <MetricGrid>
+            <MetricCard
+              icon="food"
+              value={a.rescuedMeals}
+              label={t('impact.rescuedMeals')}
             />
-            <Metric
-              icon="wallet"
-              value={a.moneySaved + ' ₺'}
-              title={t('impact.moneySaved')}
+            <MetricCard
+              icon="credit-card"
+              value={a.moneySaved}
+              unit="₺"
+              label={t('impact.moneySaved')}
             />
-            <Metric
-              icon="leaf"
-              value={a.estimatedFoodWasteAvoidedKg + ' kg'}
-              title={t('impact.wasteAvoided')}
+            <MetricCard
+              icon="feather"
+              value={a.estimatedFoodWasteAvoidedKg}
+              unit="kg"
+              estimate
+              label={l('Önlenen israf', 'Waste avoided')}
             />
-            <Metric
+            <MetricCard
               icon="cloud"
-              value={a.estimatedCo2AvoidedKg + ' kg'}
-              title={t('impact.co2Avoided')}
+              value={a.estimatedCo2AvoidedKg}
+              unit="kg"
+              estimate
+              label={l('Önlenen CO₂e', 'CO₂e avoided')}
             />
-          </Row>
+          </MetricGrid>
           <Note>
             {t('impact.estimateLabel')} · {t('impact.estimateNote')}
           </Note>
@@ -152,25 +157,5 @@ export default function Impact() {
         </Card>
       ))}
     </Page>
-  );
-}
-
-function Metric({
-  icon,
-  value,
-  title,
-}: {
-  icon: SymbolName;
-  value: string;
-  title: string;
-}) {
-  return (
-    <Card style={{ flexGrow: 1, flexBasis: 136, minHeight: 130, padding: 14 }}>
-      <Icon name={icon} />
-      <Text style={{ ...f.heading, color: c.primary, fontSize: 23 }}>
-        {value}
-      </Text>
-      <Note>{title}</Note>
-    </Card>
   );
 }
