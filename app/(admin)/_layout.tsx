@@ -1,0 +1,12 @@
+import { Stack } from 'expo-router';
+import { RoleGate } from '../../src/components/shared/RoleGate.tsx';
+import { colors } from '../../src/theme/index.ts';
+
+// OWNER: Zeynep (feat/business-admin). Feel free to replace Stack with Tabs; keep the RoleGate wrapper.
+export default function AdminLayout() {
+  return (
+    <RoleGate role="admin">
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
+    </RoleGate>
+  );
+}
