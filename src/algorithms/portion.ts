@@ -25,7 +25,7 @@ export interface PortionInput {
  */
 export function recommendPortion(input: PortionInput): PortionRecommendation | null {
   const { item, hunger, budget, preferredPortion, calorieTarget } = input;
-  const available = item.portions.slice().sort((a, b) => ORDER.indexOf(a.size) - ORDER.indexOf(b.size));
+  const available = item.portions.filter((p) => p.isActive !== false).sort((a, b) => ORDER.indexOf(a.size) - ORDER.indexOf(b.size));
   if (available.length === 0) return null;
 
   const reasons: Reason[] = [];

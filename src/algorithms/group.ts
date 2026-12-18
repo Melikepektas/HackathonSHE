@@ -32,7 +32,7 @@ export function recommendRestaurantsForGroup(params: {
     let favMatches = 0;
     for (const m of members) {
       const ok = items.filter(
-        (i) => checkItemSafety(i, m).safe && Math.min(...i.portions.map((p) => p.price)) <= m.dailyBudget,
+        (i) => checkItemSafety(i, m).safe && Math.min(...i.portions.filter((p) => p.isActive !== false).map((p) => p.price)) <= m.dailyBudget,
       );
       if (ok.length > 0) {
         satisfied.push(m.userId);
