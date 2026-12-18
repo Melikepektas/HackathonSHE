@@ -1,0 +1,78 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, Text, View } from 'react-native';
+import { useAdminStrings } from '../../../src/components/admin/strings.ts';
+import { Chips, Empty, ErrorNote, Header, LoadState, Row } from '../../../src/components/restaurant/ui.tsx';
+import { Button, Card, Screen, TextField } from '../../../src/components/shared/index.ts';
+import { useApi } from '../../../src/hooks/useApi.ts';
+import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
+import { api } from '../../../src/services/index.ts';
+import { spacing, typography } from '../../../src/theme/index.ts';
+import type { ApprovalStatus, Restaurant } from '../../../src/types/index.ts';
+
+const STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
+
+export default function AdminApprovals() {
+  const s = useAdminStrings().approvals;
+  const { locale } = useI18n();
+  const { data, error, reload } = useApi(() => api.listRestaurants({ includeUnapproved: true }), []);
+  useFocusEffect(useCallback(() => void reload(), [reload]));
+  const [status, setStatus] = useState<ApprovalStatus>('pending');
+  const [query, setQuery] = useState('');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const decide = async (r: Restaurant, next: ApprovalStatus) => {
+    setBusyId(r.id);
+    const res = await api.setRestaurantApproval(r.id, next); // the backend checks the admin role
+    setBusyId(null);
+    setFailure(res.ok ? null : res.error);
+    await reload();
+  };
+  const ask = (r: Restaurant, next: 'approved' | 'rejected') => {
+    const yes = next === 'approved';
+    Alert.alert(yes ? s.approveTitle : s.rejectTitle, interpolate(yes ? s.approveBody : s.rejectBody, { name: r.name }), [
+      { text: s.cancel, style: 'cancel' },
+      { text: yes ? s.approve : s.reject, style: yes ? 'default' : 'destructive', onPress: () => void decide(r, next) },
+    ]);
+  };
+
+  const q = query.trim().toLocaleLowerCase(locale);
+  const shown = (data ?? []).filter((r) => r.approvalStatus === status && `${r.name} ${r.location}`.toLocaleLowerCase(locale).includes(q));
+  return (
+    <Screen>
+      <Header title={s.title} />
+      {!data ? <LoadState error={error} reload={reload} /> : (
+        <>
+          <Chips
+            options={STATUSES.map((key) => ({ key, label: `${s[key]} (${data.filter((r) => r.approvalStatus === key).length})` }))}
+            selected={[status]}
+            onPress={setStatus}
+          />
+          <TextField label={s.search} value={query} onChangeText={setQuery} />
+          <ErrorNote error={failure ?? error} />
+          {shown.length === 0 ? <Empty text={s.empty} /> : null}
+          {shown.map((r) => (
+            <Card key={r.id}>
+              <Text style={typography.subheading}>{r.name}</Text>
+              {r.description ? <Text style={typography.body}>{r.description}</Text> : null}
+              <Row label={s.location} value={r.location} />
+              <Row label={s.cuisine} value={r.cuisine} />
+              <Row label={s.hours} value={`${r.openTime}–${r.closeTime}`} />
+              <Row label={s.walk} value={interpolate(s.minutes, { count: r.walkMinutes })} />
+              <Row label={s.wait} value={interpolate(s.minutes, { count: r.avgWaitMinutes })} />
+              {r.approvalStatus !== 'approved' ? (
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <Button style={{ flex: 1 }} title={s.approve} onPress={() => ask(r, 'approved')} loading={busyId === r.id} disabled={busyId !== null} />
+                  {r.approvalStatus === 'pending' ? (
+                    <Button style={{ flex: 1 }} title={s.reject} variant="danger" onPress={() => ask(r, 'rejected')} disabled={busyId !== null} />
+                  ) : null}
+                </View>
+              ) : null}
+            </Card>
+          ))}
+        </>
+      )}
+    </Screen>
+  );
+}
