@@ -9,6 +9,7 @@ import { Button, Card, TextField } from '../shared/index.ts';
 import { dietConflicts, parseMoney, parseWhole } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Chips, ErrorNote, Toggle } from './ui.tsx';
+import { useSingleAction } from './useSingleAction.ts';
 
 const SIZES: PortionSize[] = ['small', 'regular', 'large'];
 type AllergenMode = 'unknown' | 'none' | 'some';
@@ -41,7 +42,7 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
   const [available, setAvailable] = useState(item?.isAvailable ?? true);
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleAction();
 
   const patchPortion = (size: PortionSize, patch: Partial<PortionDraft>) => setPortions((p) => ({ ...p, [size]: { ...p[size], ...patch } }));
 
@@ -81,12 +82,10 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
       // Sent only when changed, so saving still works before the new column is migrated.
       ...(waitMinutes !== (item?.waitMinutes ?? null) ? { waitMinutes } : {}),
     };
-    setBusy(true);
     // Stock is edited on the menu screen, so saving this form never overwrites live stock.
     const r = item
       ? await api.updateMenuItem(item.id, fields)
       : await api.addMenuItem(restaurantId, { ...fields, inventory: units, preparedToday: units });
-    setBusy(false);
     if (!r.ok) return setFailure(r.error);
     router.back();
   };
@@ -153,7 +152,7 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
       </Card>
 
       <ErrorNote error={failure} />
-      <Button title={s.common.save} onPress={submit} loading={busy} />
+      <Button title={s.common.save} onPress={() => void run(submit)} loading={busy} />
     </>
   );
 }

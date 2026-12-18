@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { MenuItemCard } from '../../../src/components/restaurant/MenuItemCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
-import { Empty, ErrorNote, Header, LoadState } from '../../../src/components/restaurant/ui.tsx';
+import { Empty, ErrorNote, FormScreen, Header, LoadState } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
-import { Button, Screen, TextField } from '../../../src/components/shared/index.ts';
+import { Button, TextField } from '../../../src/components/shared/index.ts';
 import { useI18n } from '../../../src/i18n/index.tsx';
 
 export default function MenuManage() {
@@ -15,7 +15,7 @@ export default function MenuManage() {
   const q = query.trim().toLocaleLowerCase(locale);
   const items = (data?.menu ?? []).filter((m) => m.name.toLocaleLowerCase(locale).includes(q));
   return (
-    <Screen>
+    <FormScreen inTabs>
       <Header title={s.menu.title} />
       <Button title={s.menu.add} onPress={() => router.push('/menu-form')} />
       {!data ? <LoadState error={error} reload={reload} /> : (
@@ -28,6 +28,6 @@ export default function MenuManage() {
           ))}
         </>
       )}
-    </Screen>
+    </FormScreen>
   );
 }

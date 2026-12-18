@@ -7,6 +7,7 @@ import { Button, Card, TextField } from '../shared/index.ts';
 import { isTime, parseWhole } from './logic.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { ErrorNote } from './ui.tsx';
+import { useSingleAction } from './useSingleAction.ts';
 
 export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
   const s = useRestaurantStrings();
@@ -17,7 +18,7 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useSingleAction();
   const field = (key: keyof typeof f) => ({ value: f[key], onChangeText: (v: string) => setF((p) => ({ ...p, [key]: v })), error: errors[key] });
 
   const save = async () => {
@@ -33,14 +34,12 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
     if (walk === null) e.walk = s.profile.errors.minutes;
     setErrors(e);
     if (Object.keys(e).length || wait === null || walk === null) return;
-    setBusy(true);
     const r = await api.updateRestaurant(restaurant.id, {
       name: f.name.trim(), description: f.description.trim(), cuisine: f.cuisine.trim(), location: f.location.trim(),
       openTime: f.openTime, closeTime: f.closeTime, avgWaitMinutes: wait, walkMinutes: walk,
       // Sent only when changed, so saving still works before the new column is migrated.
       ...(f.contact.trim() !== (restaurant.contact ?? '') ? { contact: f.contact.trim() || null } : {}),
     });
-    setBusy(false);
     if (!r.ok) return setFailure(r.error);
     await refresh();
     router.back();
@@ -58,7 +57,7 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
       <TextField label={s.profile.wait} maxLength={3} keyboardType="number-pad" {...field('wait')} />
       <TextField label={s.profile.walk} maxLength={3} keyboardType="number-pad" {...field('walk')} />
       <ErrorNote error={failure} />
-      <Button title={s.common.save} onPress={save} loading={busy} />
+      <Button title={s.common.save} onPress={() => void run(save)} loading={busy} />
     </Card>
   );
 }
