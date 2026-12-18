@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createDemoApi, memoryStorage } from '../../services/demoApi.ts';
 import type { Result } from '../../types/index.ts';
 import { loadCampus } from '../admin/campus.ts';
-import { dietConflicts, minutesToClosing, offerableStock, parseMoney, parseWhole, pendingFor, pickupOptions, riskRows, summarize } from './logic.ts';
+import { dietConflicts, minutesToClosing, offerableStock, parseMoney, parseWhole, pendingFor, pickupOptions, riskRows } from './logic.ts';
 
 const must = <T>(r: Result<T>): T => { assert.ok(r.ok, r.ok ? '' : r.error); return r.data; };
 const at = (h: number, m = 0) => new Date(2026, 11, 18, h, m);
@@ -45,11 +45,11 @@ test('demo flow: publish → reserve → confirm → complete → points and sta
   const api = createDemoApi(memoryStorage());
   const now = new Date();
   const as = async (who: string) => must(await api.signIn(`${who}@demo.edu`, 'demo1234'));
-  const load = async () => summarize(must(await api.listRestaurantReservations('r-kitchen')), must(await api.listMenu('r-kitchen')), now);
+  const load = async () => must(await api.getRestaurantAnalytics('r-kitchen'));
 
   await as('admin');
-  const campusBefore = must(await loadCampus(api, now));
-  assert.equal(campusBefore.users.students, 3);
+  const campusBefore = must(await loadCampus(api));
+  assert.equal(campusBefore.analytics.users.students, 3);
 
   await as('kitchen');
   const before = await load();
@@ -75,11 +75,15 @@ test('demo flow: publish → reserve → confirm → complete → points and sta
   const after = await load();
   assert.equal(after.rescuedMeals, before.rescuedMeals + 2);
   assert.equal(after.rescueRevenue, before.rescueRevenue + 120);
-  assert.ok(Math.abs(after.wasteKg - before.wasteKg - 0.9) < 1e-9);
+  assert.ok(Math.abs(after.estimatedFoodWasteAvoidedKg - before.estimatedFoodWasteAvoidedKg - 0.9) < 1e-9);
   assert.equal(must(await api.getImpact('u-mert')).ecoPoints, pointsBefore + 40);
 
+  // Removing the item later must not change its history (450 g portions, not the 400 g fallback).
+  must(await api.deleteMenuItem(item.id));
+  assert.equal((await load()).estimatedFoodWasteAvoidedKg, after.estimatedFoodWasteAvoidedKg);
+
   await as('admin');
-  const campus = must(await loadCampus(api, now));
-  assert.equal(campus.summary.rescuedMeals, campusBefore.summary.rescuedMeals + 2);
-  assert.equal(campus.ecoPoints, campusBefore.ecoPoints + 40);
+  const campus = must(await loadCampus(api));
+  assert.equal(campus.analytics.rescuedMeals, campusBefore.analytics.rescuedMeals + 2);
+  assert.equal(campus.analytics.ecoPointsAwarded, campusBefore.analytics.ecoPointsAwarded + 40);
 });

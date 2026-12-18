@@ -19,8 +19,8 @@ export default function AdminDashboard() {
       <Hero
         icon="rescue"
         label={s.dashboard.heroLabel}
-        value={`${data.summary.wasteKg.toFixed(1)} kg`}
-        facts={[{ value: data.summary.rescuedMeals, label: t('impact.rescuedMeals') }, { value: `${data.summary.co2Kg.toFixed(1)} kg`, label: t('impact.co2Avoided') }]}
+        value={`${data.analytics.estimatedFoodWasteAvoidedKg.toFixed(1)} kg`}
+        facts={[{ value: data.analytics.rescuedMeals, label: t('impact.rescuedMeals') }, { value: `${data.analytics.estimatedCo2AvoidedKg.toFixed(1)} kg`, label: t('impact.co2Avoided') }]}
         note={t('impact.estimateNote')}
       />
       {pending ? (
@@ -32,12 +32,12 @@ export default function AdminDashboard() {
 
       <Section title={s.dashboard.numbers}>
         <StatGrid>
-          <Stat icon="users" label={s.dashboard.totalStudents} value={data.users.students} />
-          <Stat icon="user" label={s.dashboard.students} value={data.users.activeStudents} />
+          <Stat icon="users" label={s.dashboard.totalStudents} value={data.analytics.users.students} />
+          <Stat icon="user" label={s.dashboard.students} value={data.analytics.users.activeStudents} />
           <Stat icon="store" label={s.dashboard.restaurants} value={data.restaurants.length} />
           <Stat icon="clock" color={pending ? colors.warning : undefined} label={s.dashboard.pending} value={pending} />
-          <Stat icon="orders" label={s.dashboard.reservations} value={data.summary.total} />
-          <Stat icon="star" label={s.dashboard.ecoPoints} value={data.ecoPoints} />
+          <Stat icon="orders" label={s.dashboard.reservations} value={data.analytics.totalReservations} />
+          <Stat icon="star" label={s.dashboard.ecoPoints} value={data.analytics.ecoPointsAwarded} />
         </StatGrid>
       </Section>
 

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
-import { dateTime, openState, riskRows, summarize } from '../../../src/components/restaurant/logic.ts';
+import { dateTime, openState, riskRows } from '../../../src/components/restaurant/logic.ts';
 import { RiskCard } from '../../../src/components/restaurant/RiskCard.tsx';
 import { STATUS_COLOR } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
@@ -17,8 +17,7 @@ export default function RestaurantDashboard() {
   if (!data) return <Screen><Header title={t('nav.dashboard')} /><LoadState error={error} reload={reload} /></Screen>;
 
   const now = new Date();
-  const { restaurant, menu, reservations, offers } = data;
-  const sum = summarize(reservations, menu, now);
+  const { restaurant, menu, reservations, offers, analytics } = data;
   const rows = riskRows(menu, restaurant, reservations, offers, now);
   const high = rows.filter((r) => r.risk.category === 'high');
   const items = new Map(menu.map((m) => [m.id, m]));
@@ -37,7 +36,7 @@ export default function RestaurantDashboard() {
       <Hero
         icon="orders"
         label={s.dashboard.activeReservations}
-        value={sum.active}
+        value={count('pending') + count('confirmed')}
         facts={[{ value: count('pending'), label: s.dashboard.toConfirm }, { value: count('confirmed'), label: s.dashboard.toPickUp }]}
         onPress={() => router.navigate('/reservations-manage')}
       />
@@ -46,7 +45,7 @@ export default function RestaurantDashboard() {
         <Stat icon="alert" color={high.length ? colors.error : undefined} label={s.dashboard.highRiskItems} value={high.length} onPress={() => router.push('/waste-risk')} />
         <Stat icon="box" label={s.dashboard.stock} value={menu.reduce((n, m) => n + m.inventory, 0)} onPress={() => router.navigate('/menu-manage')} />
         <Stat icon="tag" label={s.dashboard.activeOffers} value={offers.length} onPress={() => router.navigate('/rescue-manage')} />
-        <Stat icon="rescue" label={s.dashboard.mealsRescued} value={sum.rescuedMeals} onPress={() => router.navigate('/restaurant-analytics')} />
+        <Stat icon="rescue" label={s.dashboard.mealsRescued} value={analytics.rescuedMeals} onPress={() => router.navigate('/restaurant-analytics')} />
       </StatGrid>
 
       <Section title={s.dashboard.quickActions}>
@@ -67,7 +66,7 @@ export default function RestaurantDashboard() {
 
       <Section title={s.analytics.impact}>
         <Card>
-          <Text style={[typography.title, { color: colors.primary }]}>{`${sum.wasteKg.toFixed(1)} kg`}</Text>
+          <Text style={[typography.title, { color: colors.primary }]}>{`${analytics.estimatedFoodWasteAvoidedKg.toFixed(1)} kg`}</Text>
           <Text style={typography.body}>{t('impact.wasteAvoided')}</Text>
           <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
         </Card>

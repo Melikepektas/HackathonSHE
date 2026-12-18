@@ -1,5 +1,5 @@
 import { Text, View } from 'react-native';
-import { money, percent, riskRows, summarize } from '../../../src/components/restaurant/logic.ts';
+import { money, percent, riskRows, weekTrend } from '../../../src/components/restaurant/logic.ts';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
 import { Bar, Empty, ErrorNote, Header, Hero, LoadState, Row, Section, Stat, StatGrid, TrendBars } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
@@ -13,9 +13,8 @@ export default function RestaurantAnalytics() {
   const { data, error, reload } = useRestaurantData();
   if (!data) return <Screen><Header title={s.analytics.title} /><LoadState error={error} reload={reload} /></Screen>;
   const now = new Date();
-  const sum = summarize(data.reservations, data.menu, now);
+  const { analytics } = data;
   const highRisk = riskRows(data.menu, data.restaurant, data.reservations, data.offers, now).filter((r) => r.risk.category === 'high').length;
-  const names = new Map(data.menu.map((m) => [m.id, m.name]));
   return (
     <Screen>
       <Header title={s.analytics.title} />
@@ -23,38 +22,38 @@ export default function RestaurantAnalytics() {
       <Hero
         icon="rescue"
         label={s.analytics.rescueSold}
-        value={sum.rescuedMeals}
-        facts={[{ value: money(sum.rescueRevenue), label: s.analytics.revenue }]}
+        value={analytics.rescuedMeals}
+        facts={[{ value: money(analytics.rescueRevenue), label: s.analytics.revenue }]}
       />
       <Section title={s.analytics.results}>
         <StatGrid>
-          <Stat icon="orders" label={s.analytics.total} value={sum.total} />
-          <Stat icon="check" label={s.analytics.completed} value={sum.completed} />
+          <Stat icon="orders" label={s.analytics.total} value={analytics.totalReservations} />
+          <Stat icon="check" label={s.analytics.completed} value={analytics.reservationsByStatus.completed} />
           <Stat icon="box" label={s.dashboard.stock} value={data.menu.reduce((n, m) => n + m.inventory, 0)} />
           <Stat icon="alert" color={highRisk ? colors.error : undefined} label={s.analytics.highRisk} value={highRisk} />
         </StatGrid>
-        {sum.completionRate !== null ? (
+        {analytics.completionRate !== null ? (
           <Card>
-            <Row label={s.analytics.completion} value={percent(sum.completionRate, locale)} />
-            <Bar ratio={sum.completionRate} color={colors.primary} />
+            <Row label={s.analytics.completion} value={percent(analytics.completionRate, locale)} />
+            <Bar ratio={analytics.completionRate} color={colors.primary} />
           </Card>
         ) : null}
       </Section>
       <Section title={s.analytics.impact}>
         <StatGrid>
-          <Stat icon="rescue" label={t('impact.wasteAvoided')} value={`${sum.wasteKg.toFixed(1)} kg`} />
-          <Stat icon="cloud" label={t('impact.co2Avoided')} value={`${sum.co2Kg.toFixed(1)} kg`} />
+          <Stat icon="rescue" label={t('impact.wasteAvoided')} value={`${analytics.estimatedFoodWasteAvoidedKg.toFixed(1)} kg`} />
+          <Stat icon="cloud" label={t('impact.co2Avoided')} value={`${analytics.estimatedCo2AvoidedKg.toFixed(1)} kg`} />
         </StatGrid>
         <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
       </Section>
-      <Section title={s.analytics.trend}><Card><TrendBars days={sum.trend} /></Card></Section>
+      <Section title={s.analytics.trend}><Card><TrendBars days={weekTrend(data.reservations, now)} /></Card></Section>
       <Section title={s.analytics.popular}>
-        {sum.popular.length === 0 ? <Empty icon="chart" text={s.analytics.noPopular} /> : (
+        {analytics.topItems.length === 0 ? <Empty icon="chart" text={s.analytics.noPopular} /> : (
           <Card>
-            {sum.popular.map((p) => (
+            {analytics.topItems.map((p) => (
               <View key={p.menuItemId} style={{ gap: spacing.xs }}>
-                <Row label={names.get(p.menuItemId) ?? s.common.removedItem} value={interpolate(s.common.units, { count: p.quantity })} />
-                <Bar ratio={p.quantity / sum.popular[0].quantity} />
+                <Row label={p.name || s.common.removedItem} value={interpolate(s.common.units, { count: p.quantity })} />
+                <Bar ratio={p.quantity / analytics.topItems[0].quantity} />
               </View>
             ))}
           </Card>

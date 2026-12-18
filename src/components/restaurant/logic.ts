@@ -1,6 +1,6 @@
 // Pure helpers for the restaurant and admin screens. Risk, impact and EcoPoints
 // always come from src/algorithms or the service layer; nothing is re-implemented here.
-import { calculateImpact, calculateWasteRisk, isActiveReservation, minutesUntil } from '../../algorithms/index.ts';
+import { calculateWasteRisk, isActiveReservation, minutesUntil } from '../../algorithms/index.ts';
 import type { Allergen, MenuItem, RescueOffer, Reservation, Restaurant, WasteRisk } from '../../types/index.ts';
 
 /** "12", "12.5" or "12,50" → number. Anything else (negative, text, empty) → null. */
@@ -94,54 +94,12 @@ export function dietConflicts(diet: 'vegan' | 'vegetarian', allergens: Allergen[
   return (allergens ?? []).filter((a) => banned.includes(a));
 }
 
-export interface Summary {
-  total: number;
-  active: number;
-  completed: number;
-  rescuedMeals: number;
-  /** ESTIMATE, kg. */
-  wasteKg: number;
-  /** ESTIMATE, kg CO2e. */
-  co2Kg: number;
-  rescueRevenue: number;
-  /** Completed / (completed + no-show), 0..1, or null when nothing is finished. */
-  completionRate: number | null;
-  studentIds: string[];
-  popular: { menuItemId: string; quantity: number }[];
-  trend: { date: Date; count: number }[];
-}
-
-export function summarize(reservations: Reservation[], menuItems: MenuItem[], now: Date): Summary {
-  const studentIds = Array.from(new Set(reservations.map((r) => r.userId)));
-  // Removed portions still count with their real weight.
-  const items = menuItems.map((m) => ({ ...m, portions: [...m.portions, ...(m.inactivePortions ?? [])] }));
-  const impacts = studentIds.map((userId) => calculateImpact({ userId, reservations, menuItems: items, ecoTransactions: [] }));
-  const count = (s: Reservation['status']) => reservations.filter((r) => r.status === s).length;
-  const completed = count('completed');
-  const finished = completed + count('no_show');
-
-  const quantities = new Map<string, number>();
-  for (const r of reservations) {
-    if (isActiveReservation(r.status) || r.status === 'completed') quantities.set(r.menuItemId, (quantities.get(r.menuItemId) ?? 0) + r.quantity);
-  }
-  const trend = [6, 5, 4, 3, 2, 1, 0].map((back) => {
+/** Reservations per day for the last seven days. All other totals come from the shared analytics service. */
+export function weekTrend(reservations: Reservation[], now: Date): { date: Date; count: number }[] {
+  return [6, 5, 4, 3, 2, 1, 0].map((back) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
     return { date, count: reservations.filter((r) => new Date(r.createdAt).toDateString() === date.toDateString()).length };
   });
-
-  return {
-    total: reservations.length,
-    active: count('pending') + count('confirmed'),
-    completed,
-    rescuedMeals: impacts.reduce((s, i) => s + i.rescuedMeals, 0),
-    wasteKg: impacts.reduce((s, i) => s + i.estimatedFoodWasteAvoidedKg, 0),
-    co2Kg: impacts.reduce((s, i) => s + i.estimatedCo2AvoidedKg, 0),
-    rescueRevenue: reservations.filter((r) => r.status === 'completed' && r.rescueOfferId).reduce((s, r) => s + r.unitPrice * r.quantity, 0),
-    completionRate: finished ? completed / finished : null,
-    studentIds,
-    popular: Array.from(quantities, ([menuItemId, quantity]) => ({ menuItemId, quantity })).sort((a, b) => b.quantity - a.quantity).slice(0, 5),
-    trend,
-  };
 }
 
 /** 0.5 → "50%" in English, "%50" in Turkish. */
