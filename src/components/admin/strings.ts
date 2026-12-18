@@ -2,9 +2,10 @@ import { useI18n } from '../../i18n/index.tsx';
 import type { Locale } from '../../types/index.ts';
 
 const en = {
-  tabs: { dashboard: 'Overview', approvals: 'Restaurants', analytics: 'Analytics', settings: 'Settings' },
+  tabs: { dashboard: 'Overview', approvals: 'Restaurants', users: 'Users', analytics: 'Analytics', settings: 'Settings' },
+  users: { title: 'Users', search: 'Search by name or email', all: 'All', student: 'Students', restaurant: 'Restaurants', admin: 'Admins', empty: 'No users match.', joined: 'Joined', status: 'Status', active: 'Active', noRestaurant: 'No restaurant registered', more: 'Showing the first {{count}}. Search to narrow the list.' },
   dashboard: {
-    title: 'Campus overview', restaurants: 'Restaurants', pending: 'Pending approvals', students: 'Students with reservations', reservations: 'Reservations',
+    title: 'Campus overview', totalStudents: 'Total students', contact: 'Contact', restaurants: 'Restaurants', pending: 'Pending approvals', students: 'Students with reservations', reservations: 'Reservations',
     ecoPoints: 'EcoPoints earned', review: 'Review applications', analytics: 'Open campus analytics', allDone: 'No applications are waiting.', waiting: '{{count}} application(s) waiting for review.',
   },
   approvals: {
@@ -22,9 +23,10 @@ const en = {
 export type AdminStrings = typeof en;
 
 const tr: AdminStrings = {
-  tabs: { dashboard: 'Genel', approvals: 'Restoranlar', analytics: 'Analiz', settings: 'Ayarlar' },
+  tabs: { dashboard: 'Genel', approvals: 'Restoranlar', users: 'Kişiler', analytics: 'Analiz', settings: 'Ayarlar' },
+  users: { title: 'Kullanıcılar', search: 'Ad veya e-posta ara', all: 'Tümü', student: 'Öğrenci', restaurant: 'Restoran', admin: 'Yönetici', empty: 'Eşleşen kullanıcı yok.', joined: 'Katılım', status: 'Durum', active: 'Aktif', noRestaurant: 'Kayıtlı restoran yok', more: 'İlk {{count}} kişi gösteriliyor. Daraltmak için arayın.' },
   dashboard: {
-    title: 'Kampüs özeti', restaurants: 'Restoran', pending: 'Onay bekleyen', students: 'Rezervasyon yapan öğrenci', reservations: 'Rezervasyon',
+    title: 'Kampüs özeti', totalStudents: 'Toplam öğrenci', contact: 'İletişim', restaurants: 'Restoran', pending: 'Onay bekleyen', students: 'Rezervasyon yapan öğrenci', reservations: 'Rezervasyon',
     ecoPoints: 'Kazanılan EcoPoints', review: 'Başvuruları incele', analytics: 'Kampüs analizini aç', allDone: 'Bekleyen başvuru yok.', waiting: '{{count}} başvuru inceleme bekliyor.',
   },
   approvals: {

@@ -36,7 +36,7 @@ if (res.ok) use(res.data); else setError(t(res.error)); // errors are i18n keys
 
 ## Routing
 
-- `app/index.tsx` sends users to their area by role: student → `/home`, restaurant → `/dashboard` (or `/pending` until approved), admin → `/approvals`.
+- `app/index.tsx` sends users to their area by role: student → `/home`, restaurant → `/dashboard` (or `/pending` until approved), admin → `/admin-dashboard`.
 - Each role group's `_layout.tsx` wraps its content in `<RoleGate role="...">`. Keep that wrapper.
 - Route groups don't add URL segments, so **file names must be unique across groups**. Use prefixes when in doubt, e.g. `(restaurant)/menu-manage.tsx` and not `(restaurant)/menu.tsx` if a student `menu.tsx` exists.
 

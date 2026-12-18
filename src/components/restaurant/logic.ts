@@ -1,7 +1,7 @@
 // Pure helpers for the restaurant and admin screens. Risk, impact and EcoPoints
 // always come from src/algorithms or the service layer; nothing is re-implemented here.
 import { calculateImpact, minutesUntil, wasteRiskForItem } from '../../algorithms/index.ts';
-import type { Allergen, MenuItem, RescueOffer, Reservation, Restaurant, WasteRisk } from '../../types/index.ts';
+import type { Allergen, MenuItem, RescueOffer, RescueOfferStatus, Reservation, Restaurant, WasteRisk } from '../../types/index.ts';
 
 /** "12", "12.5" or "12,50" → number. Anything else (negative, text, empty) → null. */
 export function parseMoney(text: string): number | null {
@@ -26,6 +26,11 @@ export const dateTime = (iso: string) => {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${clock(d)}`;
 };
 
+export const dateOnly = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+};
+
 /** Minutes until closing; supports kitchens that close after midnight. */
 export function minutesToClosing(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now: Date): number {
   const m = minutesUntil(r.closeTime, now);
@@ -40,6 +45,11 @@ export function pickupOptions(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now
   const at = (min: number) => new Date(now.getTime() + min * 60000);
   const hours = [1, 2, 3].filter((h) => h * 60 < left).map((h) => ({ key: `h${h}`, hours: h, end: at(h * 60) }));
   return [...hours, { key: 'close', hours: null, end: at(left) }];
+}
+
+/** Status to show: an active offer whose pickup time passed counts as expired. */
+export function offerState(o: RescueOffer, now: Date): RescueOfferStatus {
+  return o.status === 'active' && new Date(o.pickupEnd).getTime() <= now.getTime() ? 'expired' : o.status;
 }
 
 /** Stock not already promised by an active rescue offer. */

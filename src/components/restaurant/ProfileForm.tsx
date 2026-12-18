@@ -12,7 +12,7 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
   const s = useRestaurantStrings();
   const { refresh } = useAuth();
   const [f, setF] = useState({
-    name: restaurant.name, description: restaurant.description, cuisine: restaurant.cuisine, location: restaurant.location,
+    name: restaurant.name, description: restaurant.description, cuisine: restaurant.cuisine, contact: restaurant.contact ?? '', location: restaurant.location,
     openTime: restaurant.openTime, closeTime: restaurant.closeTime, wait: String(restaurant.avgWaitMinutes), walk: String(restaurant.walkMinutes),
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -37,6 +37,8 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
     const r = await api.updateRestaurant(restaurant.id, {
       name: f.name.trim(), description: f.description.trim(), cuisine: f.cuisine.trim(), location: f.location.trim(),
       openTime: f.openTime, closeTime: f.closeTime, avgWaitMinutes: wait, walkMinutes: walk,
+      // Sent only when changed, so saving still works before the new column is migrated.
+      ...(f.contact.trim() !== (restaurant.contact ?? '') ? { contact: f.contact.trim() || null } : {}),
     });
     setBusy(false);
     if (!r.ok) return setFailure(r.error);
@@ -50,6 +52,7 @@ export function ProfileForm({ restaurant }: { restaurant: Restaurant }) {
       <TextField label={s.profile.description} maxLength={300} multiline {...field('description')} />
       <TextField label={s.profile.cuisine} maxLength={40} {...field('cuisine')} />
       <TextField label={s.profile.location} maxLength={80} {...field('location')} />
+      <TextField label={s.profile.contact} maxLength={80} autoCapitalize="none" {...field('contact')} />
       <TextField label={s.profile.open} maxLength={5} keyboardType="numbers-and-punctuation" {...field('openTime')} />
       <TextField label={s.profile.close} maxLength={5} keyboardType="numbers-and-punctuation" {...field('closeTime')} />
       <TextField label={s.profile.wait} maxLength={3} keyboardType="number-pad" {...field('wait')} />

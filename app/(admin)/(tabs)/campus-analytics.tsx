@@ -33,7 +33,7 @@ export default function CampusAnalytics() {
         <Stat label={s.dashboard.ecoPoints} value={data.ecoPoints} />
         <Stat label={t('impact.wasteAvoided')} value={`${summary.wasteKg.toFixed(1)} kg`} />
         <Stat label={t('impact.co2Avoided')} value={`${summary.co2Kg.toFixed(1)} kg`} />
-        <Stat label={s.dashboard.students} value={students} />
+        <Stat label={s.dashboard.students} value={`${students} / ${data.totalStudents}`} />
         <Stat label={s.analytics.perStudent} value={students ? (summary.total / students).toFixed(1) : 0} />
       </StatGrid>
       <Text style={typography.caption}>{t('impact.estimateNote')}</Text>

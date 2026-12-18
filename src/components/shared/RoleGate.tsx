@@ -28,5 +28,5 @@ export function RoleGate({ role, children }: { role: UserRole; children: ReactNo
 export const HOME_ROUTE = {
   student: '/home',
   restaurant: '/dashboard',
-  admin: '/approvals',
+  admin: '/admin-dashboard',
 } as const;

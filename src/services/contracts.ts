@@ -57,6 +57,13 @@ export interface CreateRescueOfferInput {
   pickupEnd: string;
 }
 
+export interface UpdateRescueOfferInput {
+  rescuePrice?: number;
+  /** New number of units still available. */
+  remaining?: number;
+  pickupEnd?: string;
+}
+
 export interface ReserveInput {
   menuItemId: string;
   portionSize: PortionSize;
@@ -129,11 +136,19 @@ export interface ReBiteApi {
   /** Set remaining units (and optionally today's prepared count). */
   updateInventory(menuItemId: string, inventory: number, preparedToday?: number): Promise<Result<MenuItem>>;
   createRescueOffer(restaurantId: string, input: CreateRescueOfferInput): Promise<Result<RescueOffer>>;
+  /** All offers of one restaurant, newest first, including sold out, cancelled and past ones. */
+  listRestaurantOffers(restaurantId: string): Promise<Result<RescueOffer[]>>;
+  /** Only active offers can be edited. Existing reservations keep their price. */
+  updateRescueOffer(offerId: string, patch: UpdateRescueOfferInput): Promise<Result<RescueOffer>>;
+  /** Ends an active offer early. Existing reservations stay valid. */
+  closeRescueOffer(offerId: string): Promise<Result<RescueOffer>>;
   listRestaurantReservations(restaurantId: string): Promise<Result<Reservation[]>>;
   /** Marks completed/no_show. Completing awards EcoPoints exactly once. */
   setReservationStatus(reservationId: string, status: ReservationStatus): Promise<Result<Reservation>>;
 
   // ---- Admin ----
+  /** Admin only. Profiles never include credentials or health data. */
+  listUsers(): Promise<Result<Profile[]>>;
   listPendingRestaurants(): Promise<Result<Restaurant[]>>;
   setRestaurantApproval(restaurantId: string, status: ApprovalStatus): Promise<Result<Restaurant>>;
 

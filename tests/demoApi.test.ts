@@ -94,3 +94,35 @@ test('restaurant menu + inventory management', async () => {
   const bad = await api.createRescueOffer('r-kitchen', { menuItemId: m.ok ? m.data.id : '', portionSize: 'regular', rescuePrice: 50, quantity: 1, pickupStart: new Date().toISOString(), pickupEnd: new Date(Date.now() + 3600e3).toISOString() });
   assert.equal(bad.ok, false);
 });
+
+test('rescue offers can be edited, closed and listed by the restaurant', async () => {
+  const api = fresh();
+  const list = await api.listRestaurantOffers('r-kitchen');
+  assert.ok(list.ok && list.data.length === 1);
+  const o = { ...(list.ok ? list.data[0] : null!) };
+  const sold = await api.createReservation('u-deniz', { menuItemId: o.menuItemId, portionSize: o.portionSize, quantity: 2, rescueOfferId: o.id });
+  assert.ok(sold.ok);
+
+  assert.deepEqual(await api.updateRescueOffer(o.id, { rescuePrice: o.originalPrice }), { ok: false, error: 'errors.invalidRescuePrice' });
+  assert.deepEqual(await api.updateRescueOffer(o.id, { remaining: 0 }), { ok: false, error: 'errors.invalidQuantity' });
+  assert.equal((await api.updateRescueOffer(o.id, { pickupEnd: new Date(Date.now() - 1000).toISOString() })).ok, false);
+  const up = await api.updateRescueOffer(o.id, { rescuePrice: 40, remaining: 3 });
+  assert.ok(up.ok && up.data.rescuePrice === 40 && up.data.remaining === 3 && up.data.quantity === 5, 'two sold + three left');
+
+  assert.ok((await api.closeRescueOffer(o.id)).ok);
+  assert.equal((await api.closeRescueOffer(o.id)).ok, false);
+  assert.equal((await api.updateRescueOffer(o.id, { rescuePrice: 30 })).ok, false);
+  const student = await api.listRescueOffers();
+  assert.ok(student.ok && !student.data.some((x) => x.offer.id === o.id), 'students no longer see a closed offer');
+  const past = await api.listRestaurantOffers('r-kitchen');
+  assert.ok(past.ok && past.data[0].status === 'cancelled');
+});
+
+test('user list is admin-only and never contains passwords', async () => {
+  const api = fresh();
+  await api.signIn('kitchen@demo.edu', 'demo1234');
+  assert.deepEqual(await api.listUsers(), { ok: false, error: 'errors.forbidden' });
+  await api.signIn('admin@demo.edu', 'demo1234');
+  const users = await api.listUsers();
+  assert.ok(users.ok && users.data.length > 0 && users.data.every((u) => !('password' in u)));
+});

@@ -58,7 +58,9 @@ test('demo flow: publish offer → student reserves → restaurant completes →
   assert.equal(sum.wasteKg, 0.9);
   assert.equal(must(await api.getImpact('u-mert')).ecoPoints, pointsBefore + 40);
 
+  must(await api.signIn('admin@demo.edu', 'demo1234'));
   const campus = must(await loadCampus(api, now));
+  assert.equal(campus.totalStudents, 3);
   assert.equal(campus.summary.rescuedMeals, 3); // seeded rescue + this one
   assert.equal(campus.ecoPoints, 28 + 40);
 });

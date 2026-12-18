@@ -13,7 +13,8 @@ import type { ApprovalStatus, Restaurant } from '../../../src/types/index.ts';
 const STATUSES: ApprovalStatus[] = ['pending', 'approved', 'rejected'];
 
 export default function AdminApprovals() {
-  const s = useAdminStrings().approvals;
+  const strings = useAdminStrings();
+  const s = strings.approvals;
   const { locale } = useI18n();
   const { data, error, reload } = useApi(() => api.listRestaurants({ includeUnapproved: true }), []);
   useFocusEffect(useCallback(() => void reload(), [reload]));
@@ -57,6 +58,7 @@ export default function AdminApprovals() {
               <Text style={typography.subheading}>{r.name}</Text>
               {r.description ? <Text style={typography.body}>{r.description}</Text> : null}
               <Row label={s.location} value={r.location} />
+              {r.contact ? <Row label={strings.dashboard.contact} value={r.contact} /> : null}
               <Row label={s.cuisine} value={r.cuisine} />
               <Row label={s.hours} value={`${r.openTime}–${r.closeTime}`} />
               <Row label={s.walk} value={interpolate(s.minutes, { count: r.walkMinutes })} />

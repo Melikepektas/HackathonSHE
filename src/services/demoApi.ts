@@ -18,12 +18,13 @@ import type {
   FriendSummary,
   MenuItem,
   Profile,
+  RescueOffer,
   Reservation,
   Restaurant,
   Session,
   StudentPreferences,
 } from '../types/index.ts';
-import { fail, ok, type ReBiteApi } from './contracts.ts';
+import { fail, ok, type ReBiteApi, type UpdateRescueOfferInput } from './contracts.ts';
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -67,6 +68,15 @@ export const defaultPreferences = (userId: string): StudentPreferences => ({
   preferredPortion: 'regular',
   completed: false,
 });
+
+/** Shared by both implementations. Returns an i18n error key, or null when the patch is valid. */
+export function checkOfferPatch(o: RescueOffer, patch: UpdateRescueOfferInput): string | null {
+  if (o.status !== 'active' || new Date(o.pickupEnd).getTime() <= Date.now()) return 'errors.invalidState';
+  if (patch.rescuePrice !== undefined && !(patch.rescuePrice > 0 && patch.rescuePrice < o.originalPrice)) return 'errors.invalidRescuePrice';
+  if (patch.remaining !== undefined && !(Number.isInteger(patch.remaining) && patch.remaining >= 1)) return 'errors.invalidQuantity';
+  if (patch.pickupEnd !== undefined && !(new Date(patch.pickupEnd).getTime() > Date.now())) return 'errors.invalidState';
+  return null;
+}
 
 export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?: string[] } = {}): ReBiteApi {
   let db: DemoDB | null = null;
@@ -443,6 +453,34 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
       await save();
       return ok(o);
     },
+    async listRestaurantOffers(restaurantId) {
+      const d = await load();
+      return ok(d.rescueOffers.filter((o) => o.restaurantId === restaurantId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    },
+    async updateRescueOffer(offerId, patch) {
+      const d = await load();
+      const o = d.rescueOffers.find((x) => x.id === offerId);
+      if (!o) return fail('errors.notFound');
+      const invalid = checkOfferPatch(o, patch);
+      if (invalid) return fail(invalid);
+      if (patch.rescuePrice !== undefined) o.rescuePrice = patch.rescuePrice;
+      if (patch.remaining !== undefined) {
+        o.quantity += patch.remaining - o.remaining;
+        o.remaining = patch.remaining;
+      }
+      if (patch.pickupEnd !== undefined) o.pickupEnd = patch.pickupEnd;
+      await save();
+      return ok(o);
+    },
+    async closeRescueOffer(offerId) {
+      const d = await load();
+      const o = d.rescueOffers.find((x) => x.id === offerId);
+      if (!o) return fail('errors.notFound');
+      if (o.status !== 'active') return fail('errors.invalidState');
+      o.status = 'cancelled';
+      await save();
+      return ok(o);
+    },
     async listRestaurantReservations(restaurantId) {
       const d = await load();
       return ok(d.reservations.filter((r) => r.restaurantId === restaurantId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -462,6 +500,11 @@ export function createDemoApi(storage: KeyValueStorage, opts: { allowedDomains?:
     },
 
     // ---------- Admin ----------
+    async listUsers() {
+      const d = await load();
+      if (d.users.find((u) => u.id === d.sessionUserId)?.role !== 'admin') return fail('errors.forbidden');
+      return ok(d.users.map(publicProfile));
+    },
     async listPendingRestaurants() {
       const d = await load();
       return ok(d.restaurants.filter((r) => r.approvalStatus === 'pending'));

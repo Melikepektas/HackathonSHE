@@ -27,7 +27,7 @@ import type {
   StudentPreferences,
 } from '../types/index.ts';
 import { fail, ok, type ReBiteApi } from './contracts.ts';
-import { defaultPreferences } from './demoApi.ts';
+import { checkOfferPatch, defaultPreferences } from './demoApi.ts';
 
 type Row = Record<string, any>;
 
@@ -66,14 +66,14 @@ const toHealth = (r: Row): StudentHealth => ({
 const toRestaurant = (r: Row): Restaurant => ({
   id: r.id, ownerId: r.owner_id, name: r.name, description: r.description, location: r.location,
   walkMinutes: r.walk_minutes, openTime: hhmm(r.open_time), closeTime: hhmm(r.close_time),
-  avgWaitMinutes: r.avg_wait_minutes, cuisine: r.cuisine, approvalStatus: r.approval_status,
+  avgWaitMinutes: r.avg_wait_minutes, cuisine: r.cuisine, contact: r.contact ?? null, approvalStatus: r.approval_status,
   rating: r.rating == null ? null : Number(r.rating),
 });
 const fromRestaurant = (p: Partial<Restaurant>): Row => {
   const m: Row = {};
   const map: [keyof Restaurant, string][] = [
     ['name', 'name'], ['description', 'description'], ['location', 'location'], ['walkMinutes', 'walk_minutes'],
-    ['openTime', 'open_time'], ['closeTime', 'close_time'], ['avgWaitMinutes', 'avg_wait_minutes'], ['cuisine', 'cuisine'],
+    ['openTime', 'open_time'], ['closeTime', 'close_time'], ['avgWaitMinutes', 'avg_wait_minutes'], ['cuisine', 'cuisine'], ['contact', 'contact'],
   ];
   for (const [k, c] of map) if (p[k] !== undefined) m[c] = p[k];
   return m;
@@ -85,14 +85,14 @@ const toMenuItem = (r: Row): MenuItem => ({
   id: r.id, restaurantId: r.restaurant_id, name: r.name, description: r.description, category: r.category,
   isVegetarian: r.is_vegetarian, isVegan: r.is_vegan, isHalal: r.is_halal, allergens: r.allergens,
   ingredients: r.ingredients, inventory: r.inventory, preparedToday: r.prepared_today, isAvailable: r.is_available,
-  imageUrl: r.image_url, portions: (r.portion_options ?? []).map(toPortion),
+  waitMinutes: r.wait_minutes ?? null, imageUrl: r.image_url, portions: (r.portion_options ?? []).map(toPortion),
 });
 const fromMenuItem = (p: Partial<MenuItem>): Row => {
   const m: Row = {};
   const map: [keyof MenuItem, string][] = [
     ['name', 'name'], ['description', 'description'], ['category', 'category'], ['isVegetarian', 'is_vegetarian'],
     ['isVegan', 'is_vegan'], ['isHalal', 'is_halal'], ['allergens', 'allergens'], ['ingredients', 'ingredients'],
-    ['inventory', 'inventory'], ['preparedToday', 'prepared_today'], ['isAvailable', 'is_available'], ['imageUrl', 'image_url'],
+    ['inventory', 'inventory'], ['preparedToday', 'prepared_today'], ['isAvailable', 'is_available'], ['waitMinutes', 'wait_minutes'], ['imageUrl', 'image_url'],
   ];
   for (const [k, c] of map) if (p[k] !== undefined) m[c] = p[k];
   return m;
@@ -377,6 +377,11 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
       if (portions) {
         const p = await sb.from('portion_options').upsert(portions.map((x) => ({ menu_item_id: id, size: x.size, price: x.price, calories: x.calories, grams: x.grams })), { onConflict: 'menu_item_id,size' });
         if (p.error) return fail(errKey(p.error));
+        if (portions.length) {
+          // Portions that were switched off must disappear, as in demo mode.
+          const gone = await sb.from('portion_options').delete().eq('menu_item_id', id).not('size', 'in', `(${portions.map((x) => x.size).join(',')})`);
+          if (gone.error) return fail(errKey(gone.error));
+        }
       }
       return this.getMenuItem(id);
     },
@@ -404,11 +409,42 @@ export function createSupabaseApi(sb: SupabaseClient, opts: { allowedDomains?: s
         toOffer,
       );
     },
+    listRestaurantOffers: (rid) =>
+      wrap(sb.from('rescue_offers').select('*').eq('restaurant_id', rid).order('created_at', { ascending: false }), (d) => d.map(toOffer)),
+    async updateRescueOffer(id, patch) {
+      const cur = await sb.from('rescue_offers').select('*').eq('id', id).maybeSingle();
+      if (cur.error) return fail(errKey(cur.error));
+      if (!cur.data) return fail('errors.notFound');
+      const o = toOffer(cur.data);
+      const invalid = checkOfferPatch(o, patch);
+      if (invalid) return fail(invalid);
+      const row: Row = {};
+      if (patch.rescuePrice !== undefined) row.rescue_price = patch.rescuePrice;
+      if (patch.remaining !== undefined) Object.assign(row, { remaining: patch.remaining, quantity: o.quantity + patch.remaining - o.remaining });
+      if (patch.pickupEnd !== undefined) row.pickup_end = patch.pickupEnd;
+      if (!Object.keys(row).length) return ok(o);
+      // Matching on the old `remaining` keeps a reservation made meanwhile from being overwritten.
+      const { data, error } = await sb.from('rescue_offers').update(row).eq('id', id).eq('status', 'active').eq('remaining', o.remaining).select().maybeSingle();
+      if (error) return fail(errKey(error));
+      return data ? ok(toOffer(data)) : fail('errors.invalidState');
+    },
+    async closeRescueOffer(id) {
+      const { data, error } = await sb.from('rescue_offers').update({ status: 'cancelled' }).eq('id', id).eq('status', 'active').select().maybeSingle();
+      if (error) return fail(errKey(error));
+      return data ? ok(toOffer(data)) : fail('errors.invalidState');
+    },
     listRestaurantReservations: (rid) =>
       wrap(sb.from('reservations').select('*').eq('restaurant_id', rid).order('created_at', { ascending: false }), (d) => d.map(toReservation)),
     setReservationStatus: (id, status) =>
       wrap(sb.from('reservations').update({ status }).eq('id', id).select().single(), toReservation),
 
+    async listUsers() {
+      const { data: auth } = await sb.auth.getSession();
+      const uid = auth.session?.user.id;
+      const me = uid ? await sb.from('profiles').select('role').eq('id', uid).maybeSingle() : null;
+      if (me?.data?.role !== 'admin') return fail('errors.forbidden'); // RLS also limits what non-admins can read
+      return wrap(sb.from('profiles').select('*').order('full_name'), (d) => d.map(toProfile));
+    },
     listPendingRestaurants: () =>
       wrap(sb.from('restaurants').select('*').eq('approval_status', 'pending').order('created_at'), (d) => d.map(toRestaurant)),
     setRestaurantApproval: (id, status) =>

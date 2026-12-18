@@ -106,6 +106,8 @@ export interface Restaurant {
   closeTime: string; // "HH:MM"
   avgWaitMinutes: number;
   cuisine: string;
+  /** Public contact text (phone or email). Optional. */
+  contact?: string | null;
   approvalStatus: ApprovalStatus;
   rating?: number | null;
 }
@@ -142,6 +144,8 @@ export interface MenuItem {
   /** Units prepared at start of day, used for waste risk. */
   preparedToday: number;
   isAvailable: boolean;
+  /** Estimated waiting time for this item. null = use the restaurant average. */
+  waitMinutes?: number | null;
   imageUrl?: string | null;
 }
 
