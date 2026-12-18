@@ -4,6 +4,7 @@
 // Import the active one with:  import { api } from '@/services';
 // Every method returns Result<T>: check `res.ok` before using `res.data`.
 
+import type { ActivityAnalytics } from '../algorithms/analytics.ts';
 import type { RecommendationResult, RankedRescueOffer } from '../algorithms/recommendation.ts';
 import type {
   AdminUserList,
@@ -35,7 +36,17 @@ import type {
   VoteTally,
 } from '../types/index.ts';
 
-export type { RecommendationResult, RankedRescueOffer };
+export type { RecommendationResult, RankedRescueOffer, ActivityAnalytics };
+
+/** Admin campus overview. Environmental values are ESTIMATES. */
+export interface CampusAnalytics extends ActivityAnalytics {
+  users: import('../types/index.ts').AdminUserCounts;
+  restaurants: import('../types/index.ts').RestaurantCounts;
+}
+
+export interface RestaurantAnalytics extends ActivityAnalytics {
+  restaurantId: string;
+}
 
 export interface RegisterInput {
   email: string;
@@ -168,11 +179,15 @@ export interface ReBiteApi {
    * Invalid moves fail with 'errors.invalidTransition'. Completing awards EcoPoints exactly once.
    */
   setReservationStatus(reservationId: string, status: ReservationStatus): Promise<Result<Reservation>>;
+  /** Owner or admin. Reservations, rescue results (estimates), offers by status, top items. */
+  getRestaurantAnalytics(restaurantId: string): Promise<Result<RestaurantAnalytics>>;
 
   // ---- Admin ----
   listPendingRestaurants(): Promise<Result<Restaurant[]>>;
   /** Admin only. Users matching the query + counts over ALL users (students = all registered). */
   listUsers(query?: AdminUserQuery): Promise<Result<AdminUserList>>;
+  /** Admin only. Campus-wide totals; users.students = ALL registered students. */
+  getCampusAnalytics(): Promise<Result<CampusAnalytics>>;
   setRestaurantApproval(restaurantId: string, status: ApprovalStatus): Promise<Result<Restaurant>>;
 
   // ---- Demo only (no-ops in live mode) ----

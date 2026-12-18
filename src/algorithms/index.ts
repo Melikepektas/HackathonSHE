@@ -8,3 +8,4 @@ export * from './group.ts';
 export * from './emailDomain.ts';
 export * from './reservationStatus.ts';
 export * from './offers.ts';
+export * from './analytics.ts';
