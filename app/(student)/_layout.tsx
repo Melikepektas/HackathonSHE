@@ -1,3 +1,5 @@
+import { Icon } from '@/components/student/visual';
+import { useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect } from 'react';
 import { Alert } from 'react-native';
@@ -52,13 +54,14 @@ export default function Layout() {
       );
     }
   }
+  const { width } = useWindowDimensions();
   const tabs = [
-    ['home', '⌂', l('Ana sayfa', 'Home')],
-    ['explore', '◎', l('Keşfet', 'Explore')],
-    ['rescue', '♻', l('Kurtar', 'Rescue')],
-    ['social', '☏', l('Sosyal', 'Social')],
-    ['profile', '◉', l('Profil', 'Profile')],
-  ];
+    ['home', 'house', l(width < 350 ? 'Ana' : 'Ana sayfa', 'Home')],
+    ['explore', 'compass', l('Keşfet', 'Explore')],
+    ['rescue', 'leaf', l('Kurtar', 'Rescue')],
+    ['social', 'users', l('Sosyal', 'Social')],
+    ['profile', 'user-round', l('Profil', 'Profile')],
+  ] as const;
   return (
     <RoleGate role="student">
       {loaded === key ? (
@@ -69,6 +72,13 @@ export default function Layout() {
             backBehavior="history"
             screenOptions={{
               headerShown: false,
+              tabBarLabelPosition: 'below-icon',
+              tabBarLabelStyle: {
+                fontSize: width < 350 ? 10 : 11,
+                fontWeight: '600',
+              },
+              tabBarHideOnKeyboard: true,
+              tabBarAllowFontScaling: false,
               tabBarActiveTintColor: colors.primary,
               tabBarInactiveTintColor: colors.textMuted,
               tabBarStyle: { backgroundColor: colors.card },
@@ -80,8 +90,12 @@ export default function Layout() {
                 name={name}
                 options={{
                   title,
-                  tabBarIcon: ({ color }) => (
-                    <Text style={{ color, fontSize: 23 }}>{icon}</Text>
+                  tabBarIcon: ({ focused }) => (
+                    <Icon
+                      name={icon}
+                      color={focused ? colors.primary : colors.textMuted}
+                      size={focused ? 24 : 22}
+                    />
                   ),
                 }}
               />

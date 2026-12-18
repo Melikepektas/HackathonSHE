@@ -1,3 +1,6 @@
+import { Photo, Icon } from './visual';
+import { Badge } from '@/components/shared';
+import { View, Pressable } from 'react-native';
 import { available, selectable, waitFor, statusInfo } from './contracts';
 import { checkItemSafety } from '@/algorithms/recommendation';
 import { useState, useContext, useEffect } from 'react';
@@ -59,6 +62,7 @@ export function Meal({
   const { l, t, id, reason } = useStudent(),
     label = useLabels(),
     o = deal?.offer;
+  const [expanded, expand] = useState(false);
   const [choice, pick] = useState(''),
     [busy, setBusy] = useState(false),
     [now, tick] = useState(Date.now);
@@ -161,7 +165,7 @@ export function Meal({
               const info = statusInfo(result.data.status);
               router.navigate('/bookings');
               Alert.alert(
-                l(info.tr, info.en),
+                t(info.key),
                 m.name + ' · ' + result.data.unitPrice + ' ₺',
               );
             } catch {
@@ -180,30 +184,82 @@ export function Meal({
     );
   }
   return (
-    <Card>
-      <Note>
-        {r.name} · {r.walkMinutes} {l('dk yürüyüş', 'min walk')} ·{' '}
-        {waitFor(m, r)} {l('dk sıra', 'min wait')}
-      </Note>
-      <H>{m.name}</H>
+    <Card style={{ padding: 13, gap: 10, borderRadius: 22 }}>
+      <View>
+        <Photo item={m} />
+        {deal && (
+          <View style={{ position: 'absolute', top: 10, left: 10 }}>
+            <Badge label={'−' + deal.discountPercent + '%'} color={c.warning} />
+          </View>
+        )}
+      </View>
+      <Row>
+        <View style={{ flexGrow: 1, flexBasis: 150 }}>
+          <H>{m.name}</H>
+          <Note>{r.name}</Note>
+        </View>
+        <Text style={{ ...f.heading, color: c.primary }}>{price} ₺</Text>
+      </Row>
+      <Row>
+        <Icon name="footprints" size={16} />
+        <Note>
+          {r.walkMinutes} {l('dk yürüyüş', 'min walk')}
+        </Note>
+        <Icon name="clock" size={16} />
+        <Note>
+          {waitFor(m, r)} {l('dk sıra', 'min wait')}
+        </Note>
+      </Row>
+      {(m.isVegetarian || m.isVegan || m.isHalal) && (
+        <Row>
+          {(m.isVegan || m.isVegetarian) && (
+            <Badge
+              color={c.background}
+              label={label(m.isVegan ? 'vegan' : 'vegetarian')}
+            />
+          )}
+          {m.isHalal && <Badge color={c.background} label={label('halal')} />}
+        </Row>
+      )}
       {deal && o && (
         <>
           <Row>
             <Text style={{ ...f.subheading, color: c.primary }}>
-              −{deal.discountPercent}%
+              {o.originalPrice - price} ₺ {l('tasarruf', 'saved')}
             </Text>
             <Text style={{ ...f.caption, textDecorationLine: 'line-through' }}>
               {o.originalPrice} ₺
             </Text>
             <RiskBadge category={deal.wasteRisk.category} />
           </Row>
-          <Note>
+          <Text
+            style={{
+              ...f.caption,
+              fontWeight: '600',
+              color: c.text,
+              backgroundColor:
+                end - now <= 900000 || o.remaining <= 2
+                  ? c.warning
+                  : c.background,
+              padding: 9,
+              borderRadius: 12,
+            }}
+          >
             {o.remaining} {l('adet kaldı', 'left')} ·{' '}
             {Math.max(0, Math.ceil((end - now) / 60000))}{' '}
             {l('dk kaldı', 'min left')} ·{' '}
-            {new Date(o.pickupStart).toLocaleTimeString().slice(0, 5)} –{' '}
-            {new Date(end).toLocaleTimeString().slice(0, 5)}
-          </Note>
+            {new Date(o.pickupStart).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            })}{' '}
+            –{' '}
+            {new Date(end).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+            })}
+          </Text>
         </>
       )}
       {why?.slice(0, 2).map((x, j) => (
@@ -211,19 +267,64 @@ export function Meal({
       ))}
       <Row>
         {options.map((x) => (
-          <Chip
+          <Pressable
             key={x.id}
-            label={t('portion.' + x.size) + (best === x.size ? ' ★' : '')}
-            active={x === p}
-            on={() => pick(x.id)}
-          />
+            accessibilityRole="button"
+            accessibilityState={{ selected: x === p }}
+            onPress={() => pick(x.id)}
+            style={({ pressed }) => ({
+              flexGrow: 1,
+              flexBasis: 70,
+              paddingVertical: 10,
+              paddingHorizontal: 3,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: x.size === best ? c.primary : c.border,
+              backgroundColor: x === p ? c.primary : c.card,
+              opacity: pressed ? 0.7 : 1,
+              alignItems: 'center',
+            })}
+          >
+            <Text
+              style={{
+                fontWeight: '600',
+                color: x === p ? c.onPrimary : c.text,
+                fontSize: 13,
+              }}
+            >
+              {t('portion.' + x.size)}
+            </Text>
+            <Text
+              style={{
+                ...f.caption,
+                color: x === p ? c.onPrimary : c.textMuted,
+              }}
+            >
+              {o?.rescuePrice ?? x.price} ₺
+            </Text>
+          </Pressable>
         ))}
       </Row>
       <Note>
-        {p.grams} g · {p.calories} kcal{' '}
-        {best ? ' · ★ ' + l('Önerilen', 'Suggested') : ''}
+        {p.grams} g {p.calories != null ? ' · ' + p.calories + ' kcal' : ''}
+        {options.some((x) => x.size === best)
+          ? ' · ' + l('Öneri', 'Suggested') + ' · ' + t('portion.' + best)
+          : ''}
       </Note>
-      {best && (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => expand(!expanded)}
+        style={{ paddingVertical: 8 }}
+      >
+        <Text style={{ ...f.subheading, color: c.primary }}>
+          {expanded
+            ? l('Ayrıntıları gizle −', 'Hide details −')
+            : l('Yemek ayrıntıları +', 'Meal details +')}
+        </Text>
+      </Pressable>
+      {expanded && <Note>{m.description}</Note>}
+      {expanded && best && (
         <Note>
           {p.grams > (options.find((x) => x.size === best)?.grams ?? Infinity)
             ? l(
@@ -273,11 +374,11 @@ export function Deals({ short = false }) {
     );
   return (
     <>
-      <Note>{t('app.allergyDisclaimer')}</Note>
       {q.state}
       {q.data?.slice(0, short ? 1 : undefined).map((x) => (
         <Meal refresh={q.reload} key={x.offer.id} {...x} deal={x} />
       ))}
+      {!!q.data?.length && <Note>{t('app.allergyDisclaimer')}</Note>}
     </>
   );
 }
@@ -308,8 +409,8 @@ export function Picks({
   );
   return (
     <>
-      <Note>{t('app.allergyDisclaimer')}</Note>
       {q.state}
+      {!!list?.length && <Note>{t('app.allergyDisclaimer')}</Note>}
       {list?.length === 0 && (
         <Note>{l('Uygun yemek bulunamadı', 'No matching meals')}</Note>
       )}

@@ -1,3 +1,4 @@
+import { Photo } from '@/components/student/visual';
 import {
   contacts,
   selectable,
@@ -110,6 +111,7 @@ export default function Explore() {
       {places?.map(({ r, items, prefs }) => (
         <View key={r.id} style={{ gap: 10 }}>
           <Card>
+            {items[0] && <Photo compact item={items[0]} />}
             <H>{r.name}</H>
             <Note>
               {r.cuisine} · {r.location} · {r.walkMinutes}{' '}
@@ -128,11 +130,6 @@ export default function Explore() {
                 {contacts(r).email && (
                   <Note>
                     {l('E-posta', 'Email')} · {contacts(r).email}
-                  </Note>
-                )}
-                {contacts(r).other && (
-                  <Note>
-                    {l('İletişim', 'Contact')} · {contacts(r).other}
                   </Note>
                 )}
               </>

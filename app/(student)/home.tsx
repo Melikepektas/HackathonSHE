@@ -1,4 +1,5 @@
-import { Text } from 'react-native';
+import { Icon } from '@/components/student/visual';
+import { Text, Image, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '@/services';
 import { Card, Button } from '@/components/shared';
@@ -15,20 +16,24 @@ import {
 import { Deals, Picks } from '@/components/student/food';
 export default function Home() {
   const { id, user, l, t } = useStudent(),
-    impact = useLoad(() => api.getImpact(id), [id]),
+    impact = useLoad(() => api.getImpact(id), [id], 30000),
     a = impact.data;
+  const { width } = useWindowDimensions();
   return (
     <Page title="ReBite">
       <Row>
         <Chip
-          label={'✦ ' + (a?.ecoPoints ?? '…') + ' EcoPoints'}
+          label={(a?.ecoPoints ?? '…') + ' EcoPoints'}
           on={() => router.navigate('/impact')}
         />
         <Chip
-          label={l('Rezervasyonlarım', 'Reservations')}
+          label={l('Rezervasyonlar', 'Reservations')}
           on={() => router.navigate('/bookings')}
         />
       </Row>
+      <Text style={{ ...f.subheading, marginTop: 4 }}>
+        {l('Merhaba', 'Hello')}, {user?.fullName.split(' ')[0]}
+      </Text>
       <Card
         style={{
           backgroundColor: c.primary,
@@ -37,14 +42,35 @@ export default function Home() {
           gap: 14,
         }}
       >
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Text
+            style={{
+              ...f.title,
+              flex: 1,
+              letterSpacing: -0.6,
+              fontSize: width < 350 ? 24 : 27,
+              color: c.onPrimary,
+            }}
+          >
+            {l('Sana uygun yemeği bul.', 'Find your perfect meal.')}
+          </Text>
+          <Image
+            accessible={false}
+            source={require('@/components/student/art/1640777.jpg')}
+            style={{
+              width: width < 350 ? 68 : 90,
+              aspectRatio: 1,
+              borderRadius: 60,
+              borderWidth: 3,
+              borderColor: c.secondary,
+            }}
+          />
+        </View>
         <Text style={{ ...f.body, color: c.onPrimary }}>
-          {l('Merhaba', 'Hello')}, {user?.fullName.split(' ')[0]}
-        </Text>
-        <Text style={{ ...f.title, color: c.onPrimary }}>
-          {l('Bugün ne yesek?', 'What’s for lunch?')}
-        </Text>
-        <Text style={{ ...f.body, color: c.onPrimary }}>
-          {l('Akıllı ye. Daha az israf et.', 'Eat Smart. Waste Less.')}
+          {l(
+            'Senin için iyi. Gezegen için daha iyi.',
+            'Good for you. Better for the planet.',
+          )}
         </Text>
         <Chip
           label={l('Bana yemek öner  →', 'Find my meal  →')}
@@ -61,6 +87,7 @@ export default function Home() {
       {impact.state}
       {a && (
         <Card>
+          <Icon name="leaf" />
           <H>
             {a.rescuedMeals} · {t('impact.rescuedMeals')}
           </H>

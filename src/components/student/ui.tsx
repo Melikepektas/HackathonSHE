@@ -1,3 +1,9 @@
+import { Icon } from './visual';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { createContext, useCallback, useState, type ReactNode } from 'react';
 import { Alert, Pressable, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
@@ -71,7 +77,10 @@ export function useLoad<T>(
     state: error ? (
       <Button title={error + ' ↻'} onPress={reload} />
     ) : data === undefined ? (
-      <Note>{l('Yükleniyor…', 'Loading…')}</Note>
+      <ActivityIndicator
+        accessibilityLabel={l('Yükleniyor…', 'Loading…')}
+        color={c.primary}
+      />
     ) : Array.isArray(data) && !data.length ? (
       <Note>{l('Sonuç yok', 'No results')}</Note>
     ) : null,
@@ -88,19 +97,37 @@ export function Page({
 }) {
   const { l } = useStudent();
   return (
-    <Screen style={{ paddingBottom: 48 }}>
-      {back && (
-        <Pressable
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.navigate('/home')
-          }
-        >
-          <Text style={font.subheading}>‹ {l('Geri', 'Back')}</Text>
-        </Pressable>
-      )}
-      <Text style={font.title}>{title}</Text>
-      {children}
-    </Screen>
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <Screen style={{ paddingBottom: 60 }}>
+        {back && (
+          <Pressable
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.navigate('/home')
+            }
+          >
+            <Text style={font.subheading}>‹ {l('Geri', 'Back')}</Text>
+          </Pressable>
+        )}
+        <Row>
+          {title === 'ReBite' && <Icon name="sprout" size={32} />}
+          <Text
+            accessibilityRole="header"
+            style={{
+              ...font.title,
+              flexShrink: 1,
+              letterSpacing: -0.6,
+              color: c.primary,
+            }}
+          >
+            {title}
+          </Text>
+        </Row>
+        {children}
+      </Screen>
+    </KeyboardAvoidingView>
   );
 }
 export function H({ children }: { children: ReactNode }) {
@@ -137,17 +164,23 @@ export function Chip({
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={on}
-      style={{
+      style={({ pressed }) => ({
+        opacity: pressed ? 0.6 : 1,
+        maxWidth: '100%',
         borderRadius: 24,
-        paddingHorizontal: 14,
+        paddingHorizontal: 10,
         paddingVertical: 12,
         backgroundColor: active ? c.primary : c.card,
         borderWidth: 1,
         borderColor: active ? c.primary : c.border,
-      }}
+      })}
     >
       <Text
-        style={{ fontWeight: '600', color: active ? c.onPrimary : c.primary }}
+        style={{
+          textAlign: 'center',
+          fontWeight: '600',
+          color: active ? c.onPrimary : c.primary,
+        }}
       >
         {label}
       </Text>

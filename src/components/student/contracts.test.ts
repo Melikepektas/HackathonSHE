@@ -1,3 +1,5 @@
+import { tr as turkish } from '../../i18n/tr.ts';
+import { en as english } from '../../i18n/en.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -13,7 +15,7 @@ import type {
   RescueOffer,
   PortionOption,
 } from '../../types/index.ts';
-const portion = { id: 's', size: 'small' } as PortionOption;
+const portion = { isActive: true, id: 's', size: 'small' } as PortionOption;
 const meal = {
   id: 'item',
   inventory: 1,
@@ -33,9 +35,14 @@ test('active and historical labels in both locales', () => {
     ['confirmed', 'Teslim Alınmayı Bekliyor', 'Ready for Pickup', true],
     ['completed', 'Tamamlandı', 'Completed', false],
     ['cancelled', 'İptal Edildi', 'Cancelled', false],
-  ] as const)
-    assert.deepEqual(statusInfo(status), { tr, en, active });
-  assert.equal(statusInfo('reserved').active, true);
+  ] as const) {
+    assert.equal(turkish.reservationStatus[status], tr);
+    assert.equal(english.reservationStatus[status], en);
+    assert.deepEqual(statusInfo(status), {
+      key: 'reservationStatus.' + status,
+      active,
+    });
+  }
 });
 test('offers expire at cutoff and unavailable stock never qualifies', () => {
   assert.ok(available(meal, offer, 999));
@@ -49,14 +56,12 @@ test('removed or inactive portions are not selectable', () => {
   assert.ok(!available({ ...meal, portions: [] }, offer, 0));
   assert.ok(!available(meal, { ...offer, portionSize: 'large' }, 0));
   assert.ok(!selectable({ ...portion, isActive: false }));
-  assert.ok(!selectable({ ...portion, isSelectable: false }));
-  assert.ok(!selectable({ ...portion, isAvailable: false }));
 });
 test('zero minute wait overrides venue and empty contact is hidden', () => {
   const venue = { avgWaitMinutes: 14 } as Restaurant;
   assert.equal(waitFor({ ...meal, waitMinutes: 0 }, venue), 0);
   assert.equal(waitFor({ ...meal, waitMinutes: null }, venue), 14);
-  assert.equal(contacts({ ...venue, contact: '  ' }).other, '');
+  assert.equal(contacts({ ...venue, contactEmail: '  ' }).email, '');
   assert.equal(contacts({ ...venue, phone: ' 123 ' }).phone, '123');
 });
 

@@ -1,3 +1,4 @@
+import { Icon } from '@/components/student/visual';
 import { useRef } from 'react';
 import { Badge } from '@/components/shared';
 import { colors } from '@/theme';
@@ -65,11 +66,11 @@ export default function Bookings() {
           {q.data
             ?.filter((x) => x.info.active === active)
             .map((x) => (
-              <Card key={x.id}>
+              <Card key={x.id} style={{ borderRadius: 20, gap: 12 }}>
                 <Badge
-                  label={l(x.info.tr, x.info.en)}
+                  label={t(x.info.key)}
                   color={
-                    String(x.status) === 'confirmed'
+                    x.status === 'confirmed'
                       ? colors.primary
                       : x.status === 'completed'
                         ? colors.secondary
@@ -78,9 +79,7 @@ export default function Bookings() {
                           : colors.border
                   }
                   textColor={
-                    String(x.status) === 'confirmed'
-                      ? colors.onPrimary
-                      : colors.text
+                    x.status === 'confirmed' ? colors.onPrimary : colors.text
                   }
                 />
                 <H>{x.name}</H>
@@ -99,6 +98,7 @@ export default function Bookings() {
                 </Note>
                 {active && (
                   <>
+                    <Icon name="ticket" />
                     <H>
                       {l('Teslim kodu', 'Pickup code')} · {x.pickupCode}
                     </H>

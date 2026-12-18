@@ -1,3 +1,4 @@
+import { Progress } from '@/components/student/visual';
 import { useState } from 'react';
 
 import { api } from '@/services';
@@ -20,105 +21,138 @@ export default function Social() {
     [members, M] = useState<string[]>([]),
     [name, N] = useState(''),
     [group, G] = useState('');
+  const [creating, create] = useState(false);
   const friends = useLoad(() => api.listFriends(id), [id]),
     groups = useLoad(() => api.listGroups(id), [id]);
   return (
     <Page title={l('Birlikte ye', 'Eat together')}>
-      <Card>
-        <Field
-          label={l('Ad veya e-posta ile ara', 'Search by name or email')}
-          value={search}
-          set={S}
-        />
-        <Button
-          disabled={!search.includes('@')}
-          title={l('E-posta ile davet et', 'Invite by email')}
-          onPress={() =>
-            act(api.sendFriendRequest(id, search.trim()), () => {
-              S('');
-              friends.reload();
-            })
-          }
-        />
-      </Card>
-      <H>{l('Arkadaşlar', 'Friends')}</H>
-      {friends.state}
-      <Note>
-        {l(
-          'Grubuna eklemek için arkadaşlarını seç.',
-          'Select friends to add to your group.',
-        )}
-      </Note>
-      {friends.data
-        ?.filter(
-          (x) =>
-            x.status !== 'declined' &&
-            (x.user.fullName + x.user.email)
-              .toLowerCase()
-              .includes(search.toLowerCase()),
-        )
-        .map((x) =>
-          x.status === 'accepted' ? (
-            <Chip
-              key={x.friendshipId}
-              active={members.includes(x.user.id)}
-              label={x.user.fullName}
-              on={() => M(toggle(members, x.user.id))}
-            />
-          ) : (
-            <Card key={x.friendshipId}>
-              <Note>{x.user.fullName}</Note>
-              {x.direction === 'incoming' ? (
-                <Row>
-                  {[true, false].map((v) => (
-                    <Chip
-                      key={String(v)}
-                      label={v ? l('Kabul', 'Accept') : l('Reddet', 'Decline')}
-                      on={() =>
-                        act(
-                          api.respondFriendRequest(x.friendshipId, v),
-                          friends.reload,
-                        )
-                      }
-                    />
-                  ))}
-                </Row>
-              ) : (
-                <Note>{l('Bekliyor', 'Pending')}</Note>
-              )}
-            </Card>
-          ),
-        )}
-      <Card>
-        <Field label={l('Grup adı', 'Group name')} value={name} set={N} />
-        <Button
-          title={
-            l('Grup oluştur', 'Create group') + ' (' + members.length + ')'
-          }
-          disabled={!members.length || !name.trim()}
-          onPress={() =>
-            act(api.createGroup(id, name, members), (g) => {
-              M([]);
-              N('');
-              groups.reload();
-              G(g.id);
-            })
-          }
-        />
-      </Card>
-      <H>{l('Gruplarım', 'My groups')}</H>
-      {groups.state}
       <Row>
-        {groups.data?.map((x) => (
-          <Chip
-            key={x.id}
-            label={x.name}
-            active={group === x.id}
-            on={() => G(x.id)}
-          />
-        ))}
+        <Chip
+          label={l('Gruplar', 'Groups')}
+          active={!creating}
+          on={() => create(false)}
+        />
+        <Chip
+          label={l('Arkadaşlar', 'Friends')}
+          active={creating}
+          on={() => create(true)}
+        />
       </Row>
-      {group && <Vote key={group} group={group} />}
+      {creating && (
+        <>
+          <Card>
+            <Field
+              label={l('Ad veya e-posta ile ara', 'Search by name or email')}
+              value={search}
+              set={S}
+            />
+            <Button
+              disabled={!search.includes('@')}
+              title={l('E-posta ile davet et', 'Invite by email')}
+              onPress={() =>
+                act(api.sendFriendRequest(id, search.trim()), () => {
+                  S('');
+                  friends.reload();
+                })
+              }
+            />
+          </Card>
+          <H>{l('Arkadaşlar', 'Friends')}</H>
+          {friends.state}
+          <Note>
+            {l(
+              'Grubuna eklemek için arkadaşlarını seç.',
+              'Select friends to add to your group.',
+            )}
+          </Note>
+          {friends.data
+            ?.filter(
+              (x) =>
+                x.status !== 'declined' &&
+                (x.user.fullName + x.user.email)
+                  .toLowerCase()
+                  .includes(search.toLowerCase()),
+            )
+            .map((x) =>
+              x.status === 'accepted' ? (
+                <Chip
+                  key={x.friendshipId}
+                  active={members.includes(x.user.id)}
+                  label={x.user.fullName}
+                  on={() => M(toggle(members, x.user.id))}
+                />
+              ) : (
+                <Card key={x.friendshipId}>
+                  <Note>{x.user.fullName}</Note>
+                  {x.direction === 'incoming' ? (
+                    <Row>
+                      {[true, false].map((v) => (
+                        <Chip
+                          key={String(v)}
+                          label={
+                            v ? l('Kabul', 'Accept') : l('Reddet', 'Decline')
+                          }
+                          on={() =>
+                            act(
+                              api.respondFriendRequest(x.friendshipId, v),
+                              friends.reload,
+                            )
+                          }
+                        />
+                      ))}
+                    </Row>
+                  ) : (
+                    <Note>{l('Bekliyor', 'Pending')}</Note>
+                  )}
+                </Card>
+              ),
+            )}
+          <Card>
+            <Field label={l('Grup adı', 'Group name')} value={name} set={N} />
+            <Button
+              title={
+                l('Grup oluştur', 'Create group') + ' (' + members.length + ')'
+              }
+              disabled={!members.length || !name.trim()}
+              onPress={() =>
+                act(api.createGroup(id, name, members), (g) => {
+                  M([]);
+                  N('');
+                  groups.reload();
+                  G(g.id);
+                  create(false);
+                })
+              }
+            />
+          </Card>
+        </>
+      )}
+      {!creating && (
+        <>
+          <H>{l('Gruplarım', 'My groups')}</H>
+          {groups.state}
+          <Row>
+            {groups.data?.map((x) => (
+              <Chip
+                key={x.id}
+                label={x.name}
+                active={group === x.id}
+                on={() => G(x.id)}
+              />
+            ))}
+          </Row>
+          {!groups.data?.length && (
+            <Chip
+              label={l(
+                'Arkadaş seç ve grup oluştur',
+                'Choose friends and create group',
+              )}
+              on={() => create(true)}
+            />
+          )}
+          {group && <Vote key={group} group={group} />}
+        </>
+      )}
     </Page>
   );
 }
@@ -133,7 +167,17 @@ function Vote({ group }: { group: string }) {
     );
   return (
     <>
+      <H>{l('Oylama', 'Voting')}</H>
       {info.state}
+      {d && (
+        <Card>
+          <Note>
+            {l('Katılım', 'Participation')} · {d.votes.length} /{' '}
+            {d.members.length}
+          </Note>
+          <Progress value={d.votes.length / Math.max(1, d.members.length)} />
+        </Card>
+      )}
       <Note>{d?.members.map((x) => x.fullName).join(' · ')}</Note>
       {winner && (
         <H>
@@ -160,7 +204,18 @@ function Vote({ group }: { group: string }) {
               {r.walkMinutes} {l('dk yürüyüş', 'min walk')}
             </Note>
             <Note>{reasons.map((x) => reason(x)).join(' · ')}</Note>
+            <Progress
+              value={
+                (d?.tally.find((x) => x.restaurantId === r.id)?.votes ?? 0) /
+                Math.max(1, d?.members.length ?? 1)
+              }
+            />
             <Button
+              variant={
+                d?.votes.some((x) => x.userId === id && x.restaurantId === r.id)
+                  ? 'primary'
+                  : 'ghost'
+              }
               title={
                 (d?.votes.some(
                   (x) => x.userId === id && x.restaurantId === r.id,
