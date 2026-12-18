@@ -34,7 +34,7 @@ const en = {
     title: 'Waste risk', intro: 'Scores run from 0 to 100. They use stock, time until closing and demand.',
     outOf: 'out of 100', scale: 'Low risk is below {{medium}}, high risk starts at {{high}}.', stock: 'In stock', closing: 'Until closing', demand: 'Reserved', closed: 'Closed',
     actionHigh: 'Publish a rescue offer now.', actionMedium: 'Consider a rescue offer if sales stay slow.',
-    actionLow: 'No action needed.', createOffer: 'Create rescue offer', allOffered: 'All remaining stock is already in rescue offers.',
+    actionLow: 'No action needed.', actionClosed: 'Closed for today. Offers can be published when you are open.', createOffer: 'Create rescue offer', allOffered: 'All remaining stock is already in rescue offers.',
   },
   menu: {
     title: 'Menu and stock', add: 'Add item', empty: 'Your menu is empty. Add your first item.', search: 'Search menu',
@@ -54,7 +54,7 @@ const en = {
     removeTitle: 'Remove this portion?', removeBody: 'After you save, students can no longer choose {{size}}, and any active rescue offer for it closes. Existing reservations stay valid.', remove: 'Remove portion', wasRemoved: 'Removed. Switch it on and save to offer it again.',
     wait: 'Waiting time in minutes (optional)',
     errors: {
-      name: 'Enter a name.', portions: 'Choose at least one portion.', price: 'Enter a price above 0.',
+      name: 'Enter a name.', portions: 'Choose at least one portion.', price: 'Enter a price above 0.', offerPrice: 'An active rescue offer sells this for ₺{{price}}. Set a higher price, or close the offer first.',
       calories: 'Enter calories as a whole number above 0.', grams: 'Enter grams as a whole number.', stock: 'Enter a whole number from 0 to 9999.',
       allergens: 'Select at least one allergen.', vegan: 'A vegan item cannot contain {{list}}.', vegetarian: 'A vegetarian item cannot contain {{list}}.',
       fix: 'Check the highlighted fields.',
@@ -118,7 +118,7 @@ const tr: RestaurantStrings = {
     title: 'İsraf riski', intro: 'Skor 0 ile 100 arasındadır. Stok, kapanışa kalan süre ve talebe göre hesaplanır.',
     outOf: '100 üzerinden', scale: '{{medium}} altı düşük, {{high}} ve üzeri yüksek risktir.', stock: 'Stokta', closing: 'Kapanışa', demand: 'Ayrılan', closed: 'Kapalı',
     actionHigh: 'Hemen kurtarma teklifi yayınlayın.', actionMedium: 'Satış yavaş giderse kurtarma teklifi düşünün.',
-    actionLow: 'İşlem gerekmiyor.', createOffer: 'Kurtarma teklifi oluştur', allOffered: 'Kalan stokun tamamı zaten kurtarma teklifinde.',
+    actionLow: 'İşlem gerekmiyor.', actionClosed: 'Bugün için kapalı. Teklif, restoran açıkken yayınlanabilir.', createOffer: 'Kurtarma teklifi oluştur', allOffered: 'Kalan stokun tamamı zaten kurtarma teklifinde.',
   },
   menu: {
     title: 'Menü ve stok', add: 'Ürün ekle', empty: 'Menünüz boş. İlk ürününüzü ekleyin.', search: 'Menüde ara',
@@ -138,7 +138,7 @@ const tr: RestaurantStrings = {
     removeTitle: 'Porsiyon kaldırılsın mı?', removeBody: 'Kaydettiğinizde öğrenciler {{size}} porsiyonu artık seçemez, bu porsiyonun aktif kurtarma teklifi de kapanır. Mevcut rezervasyonlar geçerli kalır.', remove: 'Porsiyonu kaldır', wasRemoved: 'Kaldırıldı. Yeniden sunmak için açıp kaydedin.',
     wait: 'Bekleme süresi, dakika (isteğe bağlı)',
     errors: {
-      name: 'Bir ad girin.', portions: 'En az bir porsiyon seçin.', price: '0’dan büyük bir fiyat girin.',
+      name: 'Bir ad girin.', portions: 'En az bir porsiyon seçin.', price: '0’dan büyük bir fiyat girin.', offerPrice: 'Aktif kurtarma teklifi bunu ₺{{price}} fiyatla satıyor. Daha yüksek bir fiyat girin veya önce teklifi kapatın.',
       calories: 'Kaloriyi 0’dan büyük bir tam sayı olarak girin.', grams: 'Gramı tam sayı olarak girin.', stock: '0 ile 9999 arasında bir tam sayı girin.',
       allergens: 'En az bir alerjen seçin.', vegan: 'Vegan ürün şunları içeremez: {{list}}.', vegetarian: 'Vejetaryen ürün şunları içeremez: {{list}}.',
       fix: 'İşaretli alanları kontrol edin.',

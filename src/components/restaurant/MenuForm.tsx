@@ -81,6 +81,15 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
       if (price && calories !== null && grams !== null) parsed.push({ size, price, calories, grams });
     }
     if (!SIZES.some((size) => portions[size].on)) e.portions = s.form.errors.portions;
+    if (item && available) {
+      // A rescue offer must stay cheaper than the regular price.
+      const offers = await api.listRestaurantOffers(restaurantId, 'active');
+      if (!offers.ok) return setFailure(offers.error);
+      for (const o of offers.data.filter((x) => x.menuItemId === item.id)) {
+        const p = parsed.find((x) => x.size === o.portionSize);
+        if (p && p.price <= o.rescuePrice) e[`${p.size}.price`] = interpolate(s.form.errors.offerPrice, { price: o.rescuePrice });
+      }
+    }
     const units = item ? 0 : parseWhole(stock, 0, 9999);
     if (units === null) e.stock = s.form.errors.stock;
     const waitMinutes = wait.trim() ? parseWhole(wait, 0, 240) : null;
