@@ -51,6 +51,7 @@ const en = {
     diet: 'Dietary options', allergens: 'Allergen information', allergenUnknown: 'Not known', allergenNone: 'None of the listed', allergenSome: 'Contains allergens',
     unknownNote: 'Students will see that allergen information was not provided.', ingredients: 'Ingredients (separate with commas)',
     portions: 'Portions', price: 'Price (₺)', calories: 'Calories (kcal)', grams: 'Weight in grams (optional)', stock: 'Stock today', available: 'Visible on menu',
+    removeTitle: 'Remove this portion?', removeBody: 'After you save, students can no longer choose {{size}}, and any active rescue offer for it closes. Existing reservations stay valid.', remove: 'Remove portion', wasRemoved: 'Removed. Switch it on and save to offer it again.',
     wait: 'Waiting time in minutes (optional)',
     errors: {
       name: 'Enter a name.', portions: 'Choose at least one portion.', price: 'Enter a price above 0.',
@@ -62,7 +63,7 @@ const en = {
   rescue: {
     title: 'Rescue offers', create: 'New offer', empty: 'No active offers. Publish one to save food that might go to waste.',
     endsNote: 'Offers end on their own when they sell out or the pickup time passes.', original: 'Original', price: 'Rescue price',
-    discount: 'Discount', remaining: 'Remaining', remainingOf: '{{remaining}} of {{quantity}} left', until: 'Pick up by {{time}}', past: 'Past offers', editTitle: 'Edit rescue offer', ended: 'This offer has ended and can no longer be edited.', shortStock: 'Only {{count}} left in stock. Lower the offer or close it.', keepPickup: 'Keep {{time}}',
+    discount: 'Discount', remaining: 'Remaining', remainingOf: '{{remaining}} of {{quantity}} left', until: 'Pick up by {{time}}', past: 'Past offers', all: 'All', editTitle: 'Edit rescue offer', ended: 'This offer has ended and can no longer be edited.', shortStock: 'Only {{count}} left in stock. Lower the offer or close it.', keepPickup: 'Keep {{time}}',
     close: 'Close offer', closeTitle: 'Close this offer?', closeBody: 'Students can no longer reserve it. Existing reservations stay valid.',
     formTitle: 'New rescue offer', item: 'Menu item', portion: 'Portion', quickDiscount: 'Quick discount', quantity: 'Quantity (up to {{max}})',
     pickup: 'Pickup ends', hours: 'In {{count}} h', closing: 'At closing ({{time}})', publish: 'Publish offer', review: 'Review offer', reviewTitle: 'Check your offer', change: 'Change details', perUnit: 'per unit',
@@ -134,6 +135,7 @@ const tr: RestaurantStrings = {
     diet: 'Beslenme seçenekleri', allergens: 'Alerjen bilgisi', allergenUnknown: 'Bilinmiyor', allergenNone: 'Listedekiler yok', allergenSome: 'Alerjen içeriyor',
     unknownNote: 'Öğrenciler alerjen bilgisinin verilmediğini görecek.', ingredients: 'İçindekiler (virgülle ayırın)',
     portions: 'Porsiyonlar', price: 'Fiyat (₺)', calories: 'Kalori (kcal)', grams: 'Gram (isteğe bağlı)', stock: 'Bugünkü stok', available: 'Menüde görünsün',
+    removeTitle: 'Porsiyon kaldırılsın mı?', removeBody: 'Kaydettiğinizde öğrenciler {{size}} porsiyonu artık seçemez, bu porsiyonun aktif kurtarma teklifi de kapanır. Mevcut rezervasyonlar geçerli kalır.', remove: 'Porsiyonu kaldır', wasRemoved: 'Kaldırıldı. Yeniden sunmak için açıp kaydedin.',
     wait: 'Bekleme süresi, dakika (isteğe bağlı)',
     errors: {
       name: 'Bir ad girin.', portions: 'En az bir porsiyon seçin.', price: '0’dan büyük bir fiyat girin.',
@@ -145,7 +147,7 @@ const tr: RestaurantStrings = {
   rescue: {
     title: 'Kurtarma teklifleri', create: 'Yeni teklif', empty: 'Aktif teklif yok. İsraf olabilecek yemek için bir teklif yayınlayın.',
     endsNote: 'Teklifler tükendiğinde veya teslim süresi dolduğunda kendiliğinden biter.', original: 'Normal fiyat', price: 'Kurtarma fiyatı',
-    discount: 'İndirim', remaining: 'Kalan', remainingOf: '{{quantity}} adetten {{remaining}} kaldı', until: 'Son teslim {{time}}', past: 'Geçmiş teklifler', editTitle: 'Teklifi düzenle', ended: 'Bu teklif bitti, artık düzenlenemez.', shortStock: 'Stokta yalnızca {{count}} adet kaldı. Teklifi azaltın veya kapatın.', keepPickup: '{{time}} kalsın',
+    discount: 'İndirim', remaining: 'Kalan', remainingOf: '{{quantity}} adetten {{remaining}} kaldı', until: 'Son teslim {{time}}', past: 'Geçmiş teklifler', all: 'Tümü', editTitle: 'Teklifi düzenle', ended: 'Bu teklif bitti, artık düzenlenemez.', shortStock: 'Stokta yalnızca {{count}} adet kaldı. Teklifi azaltın veya kapatın.', keepPickup: '{{time}} kalsın',
     close: 'Teklifi kapat', closeTitle: 'Teklif kapatılsın mı?', closeBody: 'Öğrenciler artık ayırtamaz. Mevcut rezervasyonlar geçerli kalır.',
     formTitle: 'Yeni kurtarma teklifi', item: 'Ürün', portion: 'Porsiyon', quickDiscount: 'Hızlı indirim', quantity: 'Adet (en fazla {{max}})',
     pickup: 'Teslim bitişi', hours: '{{count}} saat sonra', closing: 'Kapanışta ({{time}})', publish: 'Teklifi yayınla', review: 'Teklifi incele', reviewTitle: 'Teklifinizi kontrol edin', change: 'Bilgileri değiştir', perUnit: 'adet başı',

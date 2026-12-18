@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { interpolate, useI18n } from '../../i18n/index.tsx';
 import { api, type MenuItemInput } from '../../services/index.ts';
 import { typography } from '../../theme/index.ts';
@@ -48,6 +48,15 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
   const { busy, run } = useSingleAction();
 
   const patchPortion = (size: PortionSize, patch: Partial<PortionDraft>) => setPortions((p) => ({ ...p, [size]: { ...p[size], ...patch } }));
+
+  // Only portions students can choose right now need a confirmation.
+  const togglePortion = (size: PortionSize, on: boolean) => {
+    if (on || !item?.portions.some((p) => p.size === size)) return patchPortion(size, { on });
+    Alert.alert(s.form.removeTitle, interpolate(s.form.removeBody, { size: t(`portion.${size}`) }), [
+      { text: s.common.cancel, style: 'cancel' },
+      { text: s.form.remove, style: 'destructive', onPress: () => patchPortion(size, { on: false }) },
+    ]);
+  };
 
   const submit = async () => {
     const e: Errors = {};
@@ -113,7 +122,8 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
           const p = portions[size];
           return (
             <Card key={size} style={{ padding: 0, shadowOpacity: 0, elevation: 0 }}>
-              <Toggle label={t(`portion.${size}`)} value={p.on} onChange={(on) => patchPortion(size, { on })} />
+              <Toggle label={t(`portion.${size}`)} value={p.on} onChange={(on) => togglePortion(size, on)} />
+              {!p.on && item?.inactivePortions?.some((x) => x.size === size) ? <Text style={typography.caption}>{s.form.wasRemoved}</Text> : null}
               {p.on ? (
                 <>
                   <TextField label={s.form.price} value={p.price} onChangeText={(price) => patchPortion(size, { price })} keyboardType="decimal-pad" error={errors[`${size}.price`]} />
