@@ -195,3 +195,20 @@ test('leaderboard: campus and friends scope, no private fields', async () => {
   const fr = await api.getLeaderboard('u-ece', 'friends');
   assert.ok(fr.ok && fr.data.map((e) => e.userId).sort().join() === 'u-deniz,u-ece');
 });
+
+test('rescue offers cannot promise more than unpromised stock', async () => {
+  const api = fresh();
+  await api.signIn('kitchen@demo.edu', 'demo1234');
+  const item = await api.getMenuItem('m-sutlac'); // 14 in stock, no active offer
+  const inv = item.ok ? item.data.inventory : 0;
+  const win = { pickupStart: new Date().toISOString(), pickupEnd: new Date(Date.now() + 3600e3).toISOString() };
+  assert.deepEqual(
+    await api.createRescueOffer('r-kitchen', { menuItemId: 'm-sutlac', portionSize: 'regular', rescuePrice: 20, quantity: inv + 1, ...win }),
+    { ok: false, error: 'errors.notEnoughStock' },
+  );
+  const o = await api.createRescueOffer('r-kitchen', { menuItemId: 'm-sutlac', portionSize: 'regular', rescuePrice: 20, quantity: inv - 2, ...win });
+  assert.ok(o.ok);
+  assert.equal((await api.createRescueOffer('r-kitchen', { menuItemId: 'm-sutlac', portionSize: 'regular', rescuePrice: 20, quantity: 3, ...win })).ok, false);
+  assert.equal((await api.updateRescueOffer(o.ok ? o.data.id : '', { quantity: inv + 1 })).ok, false);
+  assert.ok((await api.updateRescueOffer(o.ok ? o.data.id : '', { quantity: inv })).ok);
+});
