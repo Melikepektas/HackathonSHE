@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import {
   calculateImpact, calculateWasteRisk, checkItemSafety, ecoAwardsForReservation, filterNewAwards,
   isStrongPassword, isUniversityEmail, parseDomains, rankRescueOffers, recommendFood, recommendPortion,
-  recommendRestaurantsForGroup, tallyVotes,
+  recommendRestaurantsForGroup, tallyVotes, canTransition, effectiveOfferStatus, matchesOfferFilter, effectiveWaitMinutes,
 } from '../src/algorithms/index.ts';
 import { createSeed } from '../src/data/seed.ts';
 import type { Reservation, StudentPreferences } from '../src/types/index.ts';
@@ -99,7 +99,7 @@ test('smart portion follows hunger and steps down for budget', () => {
 });
 
 test('EcoPoints: only completed reservations, no duplicates', () => {
-  const r: Reservation = { id: 'x', userId: 'u', restaurantId: 'r', menuItemId: 'm', rescueOfferId: 'o', portionSize: 'small', quantity: 1, unitPrice: 10, originalUnitPrice: 20, status: 'reserved', pickupCode: 'RB', createdAt: '' };
+  const r: Reservation = { id: 'x', userId: 'u', restaurantId: 'r', menuItemId: 'm', rescueOfferId: 'o', portionSize: 'small', quantity: 1, unitPrice: 10, originalUnitPrice: 20, status: 'confirmed', pickupCode: 'RB', createdAt: '' };
   assert.deepEqual(ecoAwardsForReservation(r), []);
   const done = { ...r, status: 'completed' as const };
   const awards = ecoAwardsForReservation(done);
@@ -144,4 +144,32 @@ test('university email and password validation', () => {
   assert.ok(isStrongPassword('demo1234'));
   assert.ok(!isStrongPassword('abcdefgh'));
   assert.ok(!isStrongPassword('a1'));
+});
+
+test('reservation transitions', () => {
+  assert.ok(canTransition('pending', 'confirmed'));
+  assert.ok(canTransition('pending', 'cancelled'));
+  assert.ok(canTransition('confirmed', 'completed'));
+  assert.ok(canTransition('confirmed', 'cancelled'));
+  assert.ok(!canTransition('pending', 'completed'));
+  assert.ok(!canTransition('completed', 'cancelled'));
+  assert.ok(!canTransition('cancelled', 'confirmed'));
+});
+
+test('offer effective status and filters', () => {
+  const o = db.rescueOffers[0];
+  assert.equal(effectiveOfferStatus({ ...o, pickupEnd: new Date(Date.now() - 1000).toISOString() }), 'expired');
+  assert.equal(effectiveOfferStatus({ ...o, remaining: 0 }), 'sold_out');
+  assert.ok(matchesOfferFilter('closed', 'history'));
+  assert.ok(!matchesOfferFilter('active', 'history'));
+});
+
+test('item waiting time overrides restaurant average; inactive portions never chosen', () => {
+  const r = db.restaurants[0];
+  assert.equal(effectiveWaitMinutes({ waitMinutes: 3 }, r), 3);
+  assert.equal(effectiveWaitMinutes({ waitMinutes: null }, r), r.avgWaitMinutes);
+  assert.equal(effectiveWaitMinutes({ waitMinutes: -5 }, r), r.avgWaitMinutes);
+  const pasta = db.menuItems.find((m) => m.id === 'm-veg-pasta')!;
+  const noLarge = { ...pasta, portions: pasta.portions.map((p) => (p.size === 'large' ? { ...p, isActive: false } : p)) };
+  assert.notEqual(recommendPortion({ item: noLarge, hunger: 'high' })!.size, 'large');
 });
