@@ -341,8 +341,8 @@ export function Row({ label, value, icon }: { label: string; value: string | num
   return (
     <View style={styles.between}>
       {icon ? <Icon name={icon} size={16} color={colors.textMuted} /> : null}
-      <Text style={[typography.caption, icon && { flex: 1 }]}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <Text style={[typography.caption, { flexShrink: 1 }, icon && { flex: 1 }]}>{label}</Text>
+      <Text style={[styles.rowValue, { flexShrink: String(value).length > 14 ? 1 : 0 }]}>{value}</Text>
     </View>
   );
 }
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 14, fontWeight: '600', color: colors.text },
-  rowValue: { fontSize: 15, fontWeight: '600', color: colors.text, flexShrink: 1, textAlign: 'right' },
+  rowValue: { fontSize: 15, fontWeight: '600', color: colors.text, textAlign: 'right' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
   track: { height: 8, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: 8, borderRadius: radius.pill },
