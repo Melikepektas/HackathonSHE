@@ -14,9 +14,9 @@ import {
 export default function Impact() {
   const { id, t, l, locale } = useStudent(),
     label = useLabels(),
-    q = useLoad(() => api.getImpact(id), [id]),
+    q = useLoad(() => api.getImpact(id), [id], 30000),
     a = q.data,
-    tx = useLoad(() => api.listEcoTransactions(id), [id]);
+    tx = useLoad(() => api.listEcoTransactions(id), [id], 30000);
   return (
     <Page back title={l('Etkim', 'My impact')}>
       {q.state}

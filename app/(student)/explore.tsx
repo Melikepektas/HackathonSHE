@@ -1,3 +1,8 @@
+import {
+  contacts,
+  selectable,
+  available,
+} from '@/components/student/contracts';
 import { useState, useContext } from 'react';
 import { View } from 'react-native';
 
@@ -37,9 +42,9 @@ export default function Explore() {
       if (!items.ok) return items;
       data.push({
         r,
-        items: items.data.filter(
-          (m) => m.isAvailable && checkItemSafety(m, p.data).safe,
-        ),
+        items: items.data
+          .map((m) => ({ ...m, portions: m.portions.filter(selectable) }))
+          .filter((m) => available(m) && checkItemSafety(m, p.data).safe),
         prefs: p.data,
       });
     }
@@ -111,9 +116,26 @@ export default function Explore() {
               {l('dk yürüyüş', 'min walk')}
             </Note>
             {open === r.id && (
-              <Note>
-                {r.description} · {r.openTime} – {r.closeTime}
-              </Note>
+              <>
+                <Note>
+                  {r.description} · {r.openTime} – {r.closeTime}
+                </Note>
+                {contacts(r).phone && (
+                  <Note>
+                    {l('Telefon', 'Phone')} · {contacts(r).phone}
+                  </Note>
+                )}
+                {contacts(r).email && (
+                  <Note>
+                    {l('E-posta', 'Email')} · {contacts(r).email}
+                  </Note>
+                )}
+                {contacts(r).other && (
+                  <Note>
+                    {l('İletişim', 'Contact')} · {contacts(r).other}
+                  </Note>
+                )}
+              </>
             )}
             <Button
               variant="ghost"
@@ -128,6 +150,7 @@ export default function Explore() {
           {open === r.id &&
             items.map((m) => (
               <Meal
+                refresh={q.reload}
                 key={m.id}
                 restaurant={r}
                 menuItem={m}

@@ -124,7 +124,7 @@ export default function Social() {
 }
 function Vote({ group }: { group: string }) {
   const { id, l, act, reason, t } = useStudent(),
-    info = useLoad(() => api.getGroup(group), [group]),
+    info = useLoad(() => api.getGroup(group), [group], 15000),
     places = useLoad(() => api.getGroupRecommendations(group), [group]),
     [walk, W] = useState('');
   const d = info.data,
@@ -156,6 +156,9 @@ function Vote({ group }: { group: string }) {
         .map(({ restaurant: r, reasons }) => (
           <Card key={r.id}>
             <H>{r.name}</H>
+            <Note>
+              {r.walkMinutes} {l('dk yürüyüş', 'min walk')}
+            </Note>
             <Note>{reasons.map((x) => reason(x)).join(' · ')}</Note>
             <Button
               title={

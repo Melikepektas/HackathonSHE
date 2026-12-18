@@ -92,7 +92,7 @@ function Form({ initial: p }: { initial: StudentPreferences }) {
         ))}
       </Row>
       <Card>
-        <H>{l('Bu oturum', 'This session')}</H>
+        <H>{l('Bu cihazda saklanır', 'Saved on this device')}</H>
         <Hunger />
         <Field
           num

@@ -27,7 +27,11 @@ export function useStudent() {
   }
   return { ...i, ...auth, l, user, id: user?.id ?? '', act };
 }
-export function useLoad<T>(fn: () => Promise<Result<T>>, deps: unknown[]) {
+export function useLoad<T>(
+  fn: () => Promise<Result<T>>,
+  deps: unknown[],
+  refreshMs = 0,
+) {
   const [data, set] = useState<T>(),
     [error, fail] = useState(''),
     [n, bump] = useState(0);
@@ -37,17 +41,28 @@ export function useLoad<T>(fn: () => Promise<Result<T>>, deps: unknown[]) {
       let live = true;
       set(undefined);
       fail('');
-      fn()
-        .then((r) => {
-          if (live) r.ok ? set(r.data) : fail(t(r.error));
-        })
-        .catch(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const load = async () => {
+        try {
+          const r = await fn();
+          if (live) {
+            if (r.ok) {
+              set(r.data);
+              fail('');
+            } else fail(t(r.error));
+          }
+        } catch {
           if (live) fail(l('Bağlantı hatası', 'Connection error'));
-        });
+        } finally {
+          if (live && refreshMs) timer = setTimeout(load, refreshMs);
+        }
+      };
+      void load();
       return () => {
         live = false;
+        clearTimeout(timer);
       };
-    }, [...deps, n]),
+    }, [...deps, n, refreshMs]),
   );
   const reload = () => bump((x) => x + 1);
   return {
