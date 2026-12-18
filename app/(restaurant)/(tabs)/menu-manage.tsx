@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { promisedUnits } from '../../../src/components/restaurant/logic.ts';
 import { MenuItemCard } from '../../../src/components/restaurant/MenuItemCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
 import { Empty, ErrorNote, FormScreen, Header, LoadState } from '../../../src/components/restaurant/ui.tsx';
@@ -24,7 +25,7 @@ export default function MenuManage() {
           {data.menu.length > 3 ? <TextField label={s.menu.search} value={query} onChangeText={setQuery} /> : null}
           {items.length === 0 ? <Empty text={data.menu.length ? s.menu.noMatch : s.menu.empty} /> : null}
           {items.map((item) => (
-            <MenuItemCard key={item.id} item={item} hasReservations={data.reservations.some((r) => r.menuItemId === item.id)} onChanged={reload} />
+            <MenuItemCard key={item.id} item={item} promised={promisedUnits(item.id, data.offers)} onChanged={reload} />
           ))}
         </>
       )}

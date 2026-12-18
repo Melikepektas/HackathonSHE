@@ -24,7 +24,8 @@ export default function AdminDashboard() {
       <StatGrid>
         <Stat label={s.dashboard.restaurants} value={data.restaurants.length} />
         <Stat label={s.dashboard.pending} value={pending} />
-        <Stat label={s.dashboard.students} value={data.summary.studentIds.length} />
+        <Stat label={s.dashboard.totalStudents} value={data.users.students} />
+        <Stat label={s.dashboard.students} value={data.users.activeStudents} />
         <Stat label={s.dashboard.reservations} value={data.summary.total} />
         <Stat label={t('impact.rescuedMeals')} value={data.summary.rescuedMeals} />
         <Stat label={s.dashboard.ecoPoints} value={data.ecoPoints} />

@@ -61,7 +61,7 @@ export default function RestaurantDashboard() {
                   <Text style={typography.body}>{`${r.quantity} × ${names.get(r.menuItemId) ?? s.common.removedItem}`}</Text>
                   <Text style={typography.caption}>{dateTime(r.createdAt)}</Text>
                 </View>
-                <Text style={[typography.caption, { color: colors.primary }]}>{s.reservationStatus[r.status]}</Text>
+                <Text style={[typography.caption, { color: colors.primary }]}>{t(`reservationStatus.${r.status}`)}</Text>
               </View>
             ))}
           </Card>

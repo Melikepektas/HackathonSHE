@@ -18,7 +18,7 @@ export default function CampusAnalytics() {
   const active = approved.filter((p) => p.reservations > 0).length;
   const rescuedOrders = reservations.filter((r) => r.status === 'completed' && r.rescueOfferId).length;
   const ranked = data.perRestaurant.filter((p) => p.rescuedMeals > 0).sort((a, b) => b.rescuedMeals - a.rescuedMeals);
-  const students = summary.studentIds.length;
+  const students = data.users.activeStudents;
   const ratios = [
     { label: s.analytics.participation, ratio: approved.length ? active / approved.length : 0, note: interpolate(s.analytics.participationNote, { active, total: approved.length }) },
     { label: s.analytics.sustainability, ratio: summary.completed ? rescuedOrders / summary.completed : 0 },
@@ -33,8 +33,8 @@ export default function CampusAnalytics() {
         <Stat label={s.dashboard.ecoPoints} value={data.ecoPoints} />
         <Stat label={t('impact.wasteAvoided')} value={`${summary.wasteKg.toFixed(1)} kg`} />
         <Stat label={t('impact.co2Avoided')} value={`${summary.co2Kg.toFixed(1)} kg`} />
-        <Stat label={s.dashboard.students} value={students} />
-        <Stat label={s.analytics.perStudent} value={students ? (summary.total / students).toFixed(1) : 0} />
+        <Stat label={s.dashboard.students} value={`${students} / ${data.users.students}`} />
+        <Stat label={s.analytics.perStudent} value={students ? (reservations.filter((r) => r.status !== 'cancelled').length / students).toFixed(1) : 0} />
       </StatGrid>
       <Text style={typography.caption}>{t('impact.estimateNote')}</Text>
       <Section title={s.analytics.trend}><Card><TrendBars days={summary.trend} /></Card></Section>

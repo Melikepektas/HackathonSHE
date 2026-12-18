@@ -1,8 +1,9 @@
 import type { ReBiteApi } from '../../services/contracts.ts';
-import type { Reservation, Restaurant, Result } from '../../types/index.ts';
+import type { AdminUserCounts, Reservation, Restaurant, Result } from '../../types/index.ts';
 import { summarize, type Summary } from '../restaurant/logic.ts';
 
 export interface CampusStats {
+  users: AdminUserCounts;
   restaurants: Restaurant[];
   reservations: Reservation[];
   summary: Summary;
@@ -12,8 +13,9 @@ export interface CampusStats {
 
 /** Campus totals, built only from shared service calls an admin is allowed to make. */
 export async function loadCampus(api: ReBiteApi, now = new Date()): Promise<Result<CampusStats>> {
-  const list = await api.listRestaurants({ includeUnapproved: true });
+  const [list, users] = await Promise.all([api.listRestaurants({ includeUnapproved: true }), api.listUsers()]);
   if (!list.ok) return list;
+  if (!users.ok) return users;
   const parts = await Promise.all(
     list.data.map(async (restaurant) => {
       const [reservations, menu] = await Promise.all([api.listRestaurantReservations(restaurant.id), api.listMenu(restaurant.id)]);
@@ -36,5 +38,5 @@ export async function loadCampus(api: ReBiteApi, now = new Date()): Promise<Resu
     if (!r.ok) return r;
     ecoPoints += r.data.reduce((s, t) => s + t.points, 0);
   }
-  return { ok: true, data: { restaurants: list.data, reservations, summary, ecoPoints, perRestaurant } };
+  return { ok: true, data: { users: users.data.counts, restaurants: list.data, reservations, summary, ecoPoints, perRestaurant } };
 }

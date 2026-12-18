@@ -9,8 +9,10 @@ export interface RestaurantData {
   restaurant: Restaurant;
   menu: MenuItem[];
   reservations: Reservation[];
-  /** Active offers only: the shared service does not list finished ones. */
+  /** Offers students can reserve right now. */
   offers: RescueOffer[];
+  /** Sold out, closed and past offers, newest first. */
+  pastOffers: RescueOffer[];
 }
 
 const REFRESH_MS = 15000;
@@ -21,14 +23,14 @@ export function useRestaurantData() {
   const state = useApi<RestaurantData>(async (): Promise<Result<RestaurantData>> => {
     if (!restaurant) return fail('errors.notFound');
     const [menu, reservations, offers] = await Promise.all([
-      api.listMenu(restaurant.id), api.listRestaurantReservations(restaurant.id), api.listRescueOffers(),
+      api.listMenu(restaurant.id), api.listRestaurantReservations(restaurant.id), api.listRestaurantOffers(restaurant.id),
     ]);
     if (!menu.ok) return menu;
     if (!reservations.ok) return reservations;
     if (!offers.ok) return offers;
     return ok({
       restaurant, menu: menu.data, reservations: reservations.data,
-      offers: offers.data.map((o) => o.offer).filter((o) => o.restaurantId === restaurant.id),
+      offers: offers.data.filter((o) => o.status === 'active'), pastOffers: offers.data.filter((o) => o.status !== 'active'),
     });
   }, [restaurant]);
 

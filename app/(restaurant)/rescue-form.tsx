@@ -83,6 +83,7 @@ export default function RescueForm() {
     });
     if (!r.ok) return setFailure(r.error);
     setPublished({ offer: r.data, name: item.name });
+    await reload(); // so "Create another" sees the stock this offer just took
   };
 
   // Stock can drop while reviewing; `valid` then turns false and the form shows what to fix.

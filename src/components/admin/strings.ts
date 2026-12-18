@@ -2,14 +2,15 @@ import { useI18n } from '../../i18n/index.tsx';
 import type { Locale } from '../../types/index.ts';
 
 const en = {
-  tabs: { dashboard: 'Overview', approvals: 'Restaurants', analytics: 'Analytics', settings: 'Settings' },
+  tabs: { dashboard: 'Overview', approvals: 'Restaurants', users: 'Users', analytics: 'Analytics', settings: 'Settings' },
+  users: { title: 'Users', search: 'Search by name or email', all: 'All', student: 'Students', restaurant: 'Restaurants', admin: 'Admins', empty: 'No users match.', joined: 'Joined', status: 'Status', restaurantName: 'Restaurant', reservations: 'Reservations', more: 'Showing the first {{count}}. Search to narrow the list.' },
   dashboard: {
-    title: 'Campus overview', restaurants: 'Restaurants', pending: 'Pending approvals', students: 'Students with reservations', reservations: 'Reservations',
+    title: 'Campus overview', totalStudents: 'Total students', restaurants: 'Restaurants', pending: 'Pending approvals', students: 'Students with reservations', reservations: 'Reservations',
     ecoPoints: 'EcoPoints earned', review: 'Review applications', analytics: 'Open campus analytics', allDone: 'No applications are waiting.', waiting: '{{count}} application(s) waiting for review.',
   },
   approvals: {
     title: 'Restaurants', search: 'Search by name or location', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', empty: 'No restaurants here.',
-    location: 'Location', hours: 'Hours', cuisine: 'Food category', walk: 'Walk', wait: 'Average wait', minutes: '{{count}} min', approve: 'Approve', reject: 'Reject',
+    phone: 'Phone', email: 'Contact email', location: 'Location', hours: 'Hours', cuisine: 'Food category', walk: 'Walk', wait: 'Average wait', minutes: '{{count}} min', approve: 'Approve', reject: 'Reject',
     approveTitle: 'Approve restaurant?', approveBody: '{{name}} will be visible to all students and can publish offers.',
     rejectTitle: 'Reject application?', rejectBody: '{{name}} will not be able to use the restaurant area.', cancel: 'Cancel', approvedNote: '{{name}} is now approved.', rejectedNote: '{{name}} was rejected.',
   },
@@ -17,19 +18,20 @@ const en = {
     title: 'Campus analytics', trend: 'Reservations, last 7 days', participation: 'Restaurant participation', participationNote: '{{active}} of {{total}} approved restaurants have had a reservation.',
     sustainability: 'Share of completed orders that were rescue meals', completion: 'Pickup completion rate', byRestaurant: 'Meals rescued by restaurant', none: 'No rescued meals yet.', perStudent: 'Reservations per participating student',
   },
-  settings: { title: 'Settings', account: 'Account', role: 'Administrator' },
+  settings: { title: 'Settings', account: 'Account', role: 'Administrator', demo: 'Demo data', demoNote: 'Restores the sample data on this phone, including fresh rescue offers.', reset: 'Reset demo data', resetTitle: 'Reset demo data?', resetBody: 'All changes made on this phone will be lost.', resetDone: 'Demo data was reset.' },
 };
 export type AdminStrings = typeof en;
 
 const tr: AdminStrings = {
-  tabs: { dashboard: 'Genel', approvals: 'Restoranlar', analytics: 'Analiz', settings: 'Ayarlar' },
+  tabs: { dashboard: 'Genel', approvals: 'Restoranlar', users: 'Kişiler', analytics: 'Analiz', settings: 'Ayarlar' },
+  users: { title: 'Kullanıcılar', search: 'Ad veya e-posta ara', all: 'Tümü', student: 'Öğrenci', restaurant: 'Restoran', admin: 'Yönetici', empty: 'Eşleşen kullanıcı yok.', joined: 'Katılım', status: 'Durum', restaurantName: 'Restoran adı', reservations: 'Rezervasyon', more: 'İlk {{count}} kişi gösteriliyor. Daraltmak için arayın.' },
   dashboard: {
-    title: 'Kampüs özeti', restaurants: 'Restoran', pending: 'Onay bekleyen', students: 'Rezervasyon yapan öğrenci', reservations: 'Rezervasyon',
+    title: 'Kampüs özeti', totalStudents: 'Toplam öğrenci', restaurants: 'Restoran', pending: 'Onay bekleyen', students: 'Rezervasyon yapan öğrenci', reservations: 'Rezervasyon',
     ecoPoints: 'Kazanılan EcoPoints', review: 'Başvuruları incele', analytics: 'Kampüs analizini aç', allDone: 'Bekleyen başvuru yok.', waiting: '{{count}} başvuru inceleme bekliyor.',
   },
   approvals: {
     title: 'Restoranlar', search: 'Ad veya konum ara', pending: 'Bekleyen', approved: 'Onaylı', rejected: 'Reddedilen', empty: 'Burada restoran yok.',
-    location: 'Konum', hours: 'Çalışma saatleri', cuisine: 'Yemek kategorisi', walk: 'Yürüme', wait: 'Ortalama bekleme', minutes: '{{count}} dk', approve: 'Onayla', reject: 'Reddet',
+    phone: 'Telefon', email: 'İletişim e-postası', location: 'Konum', hours: 'Çalışma saatleri', cuisine: 'Yemek kategorisi', walk: 'Yürüme', wait: 'Ortalama bekleme', minutes: '{{count}} dk', approve: 'Onayla', reject: 'Reddet',
     approveTitle: 'Restoran onaylansın mı?', approveBody: '{{name}} tüm öğrencilere görünecek ve teklif yayınlayabilecek.',
     rejectTitle: 'Başvuru reddedilsin mi?', rejectBody: '{{name}} restoran alanını kullanamayacak.', cancel: 'Vazgeç', approvedNote: '{{name}} onaylandı.', rejectedNote: '{{name}} reddedildi.',
   },
@@ -37,7 +39,7 @@ const tr: AdminStrings = {
     title: 'Kampüs analizi', trend: 'Son 7 gündeki rezervasyonlar', participation: 'Restoran katılımı', participationNote: 'Onaylı {{total}} restorandan {{active}} tanesi rezervasyon aldı.',
     sustainability: 'Tamamlanan siparişlerde kurtarılan öğün payı', completion: 'Teslim alma oranı', byRestaurant: 'Restorana göre kurtarılan öğün', none: 'Henüz kurtarılan öğün yok.', perStudent: 'Katılan öğrenci başına rezervasyon',
   },
-  settings: { title: 'Ayarlar', account: 'Hesap', role: 'Yönetici' },
+  settings: { title: 'Ayarlar', account: 'Hesap', role: 'Yönetici', demo: 'Demo verisi', demoNote: 'Bu telefondaki örnek verileri, güncel kurtarma teklifleriyle birlikte baştan yükler.', reset: 'Demo verisini sıfırla', resetTitle: 'Demo verisi sıfırlansın mı?', resetBody: 'Bu telefonda yapılan tüm değişiklikler silinir.', resetDone: 'Demo verisi sıfırlandı.' },
 };
 
 export const adminStrings: Record<Locale, AdminStrings> = { en, tr };

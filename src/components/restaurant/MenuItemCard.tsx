@@ -6,12 +6,13 @@ import { api } from '../../services/index.ts';
 import { spacing, typography } from '../../theme/index.ts';
 import type { MenuItem, Result } from '../../types/index.ts';
 import { Badge, Button, Card, TextField } from '../shared/index.ts';
-import { money, parseWhole } from './logic.ts';
+import { money, parseWhole, pendingFor } from './logic.ts';
+import { closeOffers } from './offerActions.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Link, Row } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
 
-export function MenuItemCard({ item, hasReservations, onChanged }: { item: MenuItem; hasReservations: boolean; onChanged: () => void }) {
+export function MenuItemCard({ item, promised, onChanged }: { item: MenuItem; promised: number; onChanged: () => void }) {
   const s = useRestaurantStrings();
   const { t } = useI18n();
   const [stock, setStock] = useState(String(item.inventory));
@@ -30,18 +31,41 @@ export function MenuItemCard({ item, hasReservations, onChanged }: { item: MenuI
   const saveStock = () => {
     const next = parseWhole(stock, 0, 9999);
     if (next === null) return setError(s.menu.invalidStock);
+    if (next < promised && next < item.inventory) return setError(interpolate(s.menu.promised, { count: promised }));
     // Newly added units also count as prepared today, so the risk score stays meaningful.
-    const prepared = item.preparedToday + Math.max(0, next - item.inventory);
+    // Restocking from zero starts a new batch, which also covers the first stock entry of a new day.
+    const prepared = item.inventory === 0 ? next : item.preparedToday + Math.max(0, next - item.inventory);
     return run(() => api.updateInventory(item.id, next, prepared));
   };
 
-  const remove = () => {
-    if (hasReservations) return Alert.alert(s.menu.delete, s.menu.inUse);
-    return Alert.alert(s.menu.deleteTitle, interpolate(s.menu.deleteBody, { name: item.name }), [
+  const setVisible = (isAvailable: boolean) =>
+    run(async () => {
+      if (!isAvailable) {
+        const closed = await closeOffers(item.restaurantId, (o) => o.menuItemId === item.id);
+        if (!closed.ok) return closed;
+      }
+      return api.updateMenuItem(item.id, { isAvailable });
+    });
+  const toggleVisible = () => {
+    if (!item.isAvailable || promised === 0) return void setVisible(!item.isAvailable);
+    Alert.alert(s.menu.hideTitle, interpolate(s.menu.hideBody, { name: item.name }), [
       { text: s.common.cancel, style: 'cancel' },
-      { text: s.menu.delete, style: 'destructive', onPress: () => void run(() => api.deleteMenuItem(item.id)) },
+      { text: s.menu.hide, style: 'destructive', onPress: () => void setVisible(false) },
     ]);
   };
+
+  // Checked at the last moment: a student may have reserved since the list was loaded.
+  const deleteItem = async (): Promise<Result<void>> => {
+    const reservations = await api.listRestaurantReservations(item.restaurantId);
+    if (!reservations.ok) return reservations;
+    if (pendingFor(item.id, reservations.data) > 0) return { ok: false, error: s.menu.inUse };
+    return api.deleteMenuItem(item.id);
+  };
+  const remove = () =>
+    Alert.alert(s.menu.deleteTitle, interpolate(s.menu.deleteBody, { name: item.name }), [
+      { text: s.common.cancel, style: 'cancel' },
+      { text: s.menu.delete, style: 'destructive', onPress: () => void run(deleteItem) },
+    ]);
 
   const diet = item.isVegan ? s.menu.vegan : item.isVegetarian ? s.menu.vegetarian : null;
   const allergens = item.allergens === null
@@ -67,7 +91,7 @@ export function MenuItemCard({ item, hasReservations, onChanged }: { item: MenuI
         <Link label={s.common.edit} onPress={() => router.push({ pathname: '/menu-form', params: { id: item.id } })} />
         <Link
           label={item.isAvailable ? s.menu.hide : s.menu.show}
-          onPress={() => void run(() => api.updateMenuItem(item.id, { isAvailable: !item.isAvailable }))}
+          onPress={toggleVisible}
         />
         <Link danger label={s.menu.delete} onPress={remove} />
       </View>

@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 import { interpolate, useI18n } from '../../i18n/index.tsx';
 import { api, type MenuItemInput } from '../../services/index.ts';
 import { typography } from '../../theme/index.ts';
 import { ALLERGENS, type Allergen, type FoodCategory, type MenuItem, type PortionSize } from '../../types/index.ts';
 import { Button, Card, TextField } from '../shared/index.ts';
 import { dietConflicts, parseMoney, parseWhole } from './logic.ts';
+import { closeOffers } from './offerActions.ts';
 import { useRestaurantStrings } from './strings.ts';
 import { Chips, ErrorNote, Toggle } from './ui.tsx';
 import { useSingleAction } from './useSingleAction.ts';
@@ -18,6 +19,8 @@ type Errors = Record<string, string | undefined>;
 
 const draftPortion = (item: MenuItem | null, size: PortionSize): PortionDraft => {
   const p = item?.portions.find((x) => x.size === size);
+  const removed = item?.inactivePortions?.find((x) => x.size === size);
+  if (removed) return { on: false, price: String(removed.price), calories: String(removed.calories || ''), grams: String(removed.grams || '') };
   if (!p) return { on: !item && size === 'regular', price: '', calories: '', grams: '' };
   return { on: true, price: String(p.price), calories: p.calories ? String(p.calories) : '', grams: p.grams ? String(p.grams) : '' };
 };
@@ -38,6 +41,7 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
     small: draftPortion(item, 'small'), regular: draftPortion(item, 'regular'), large: draftPortion(item, 'large'),
   });
   const [stock, setStock] = useState('');
+  const [wait, setWait] = useState(item?.waitMinutes == null ? '' : String(item.waitMinutes));
   const [available, setAvailable] = useState(item?.isAvailable ?? true);
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -69,6 +73,8 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
     if (!SIZES.some((size) => portions[size].on)) e.portions = s.form.errors.portions;
     const units = item ? 0 : parseWhole(stock, 0, 9999);
     if (units === null) e.stock = s.form.errors.stock;
+    const waitMinutes = wait.trim() ? parseWhole(wait, 0, 240) : null;
+    if (wait.trim() && waitMinutes === null) e.wait = s.profile.errors.minutes;
     setErrors(e);
     setFailure(Object.keys(e).length ? s.form.errors.fix : null);
     if (Object.keys(e).length || units === null) return;
@@ -76,13 +82,18 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
     const fields = {
       name: name.trim(), description: description.trim(), category, isVegetarian: vegetarian || vegan, isVegan: vegan, isHalal: halal,
       allergens: declared, ingredients: ingredients.split(',').map((x) => x.trim()).filter(Boolean), portions: parsed, isAvailable: available,
+      waitMinutes,
     };
     // Stock is edited on the menu screen, so saving this form never overwrites live stock.
     const r = item
       ? await api.updateMenuItem(item.id, fields)
       : await api.addMenuItem(restaurantId, { ...fields, inventory: units, preparedToday: units });
     if (!r.ok) return setFailure(r.error);
-    if (r.data.portions.length > parsed.length) Alert.alert(s.common.saved, s.form.portionKept);
+    if (item) {
+      // Students cannot reserve a hidden item or a removed portion, so its offers must not stay open.
+      const closed = await closeOffers(restaurantId, (o) => o.menuItemId === item.id && (!available || !parsed.some((p) => p.size === o.portionSize)));
+      if (!closed.ok) return setFailure(closed.error);
+    }
     router.back();
   };
 
@@ -143,6 +154,7 @@ export function MenuForm({ restaurantId, item }: { restaurantId: string; item: M
 
       <Card>
         {item ? null : <TextField label={s.form.stock} value={stock} onChangeText={setStock} keyboardType="number-pad" maxLength={4} error={errors.stock} />}
+        <TextField label={s.form.wait} value={wait} onChangeText={setWait} keyboardType="number-pad" maxLength={3} error={errors.wait} />
         <Toggle label={s.form.available} value={available} onChange={setAvailable} />
       </Card>
 

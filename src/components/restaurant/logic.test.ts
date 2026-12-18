@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDemoApi, memoryStorage } from '../../services/demoApi.ts';
-import type { MenuItem, Result } from '../../types/index.ts';
+import type { Result } from '../../types/index.ts';
 import { loadCampus } from '../admin/campus.ts';
-import { dietConflicts, minutesToClosing, offerableStock, parseMoney, parseWhole, pickupOptions, riskRows, summarize } from './logic.ts';
+import { dietConflicts, minutesToClosing, offerableStock, parseMoney, parseWhole, pendingFor, pickupOptions, riskRows, summarize } from './logic.ts';
 
 const must = <T>(r: Result<T>): T => { assert.ok(r.ok, r.ok ? '' : r.error); return r.data; };
 const at = (h: number, m = 0) => new Date(2026, 11, 18, h, m);
@@ -31,34 +31,55 @@ test('allergens that contradict vegan or vegetarian labels are found', () => {
   assert.deepEqual(dietConflicts('vegan', null), []);
 });
 
-test('demo flow: publish offer → student reserves → restaurant completes → points and stats', async () => {
+test('kitchens open past midnight are not scored as closing', async () => {
+  const api = createDemoApi(memoryStorage());
+  const rest = { ...must(await api.getRestaurant('r-kitchen')), openTime: '18:00', closeTime: '02:00' };
+  const menu = must(await api.listMenu('r-kitchen'));
+  const at20 = riskRows(menu, rest, [], [], at(20));
+  const at130 = riskRows(menu, rest, [], [], at(1, 30));
+  assert.ok(at20.every((r) => !r.risk.reasons.some((x) => x.key === 'risk.closingSoon')));
+  assert.ok(at130[0].risk.score > at20[0].risk.score);
+});
+
+test('demo flow: publish → reserve → confirm → complete → points and stats', async () => {
   const api = createDemoApi(memoryStorage());
   const now = new Date();
-  const rest = must(await api.getRestaurant('r-kitchen'));
-  const item = must(await api.getMenuItem('m-chicken-rice'));
-  const ownOffers = async () => must(await api.listRescueOffers()).map((o) => o.offer).filter((o) => o.restaurantId === rest.id);
+  const as = async (who: string) => must(await api.signIn(`${who}@demo.edu`, 'demo1234'));
+  const load = async () => summarize(must(await api.listRestaurantReservations('r-kitchen')), must(await api.listMenu('r-kitchen')), now);
 
-  const offer = must(await api.createRescueOffer(rest.id, {
+  await as('admin');
+  const campusBefore = must(await loadCampus(api, now));
+  assert.equal(campusBefore.users.students, 3);
+
+  await as('kitchen');
+  const before = await load();
+  const item = must(await api.getMenuItem('m-chicken-rice'));
+  const offer = must(await api.createRescueOffer('r-kitchen', {
     menuItemId: item.id, portionSize: 'regular', rescuePrice: 60, quantity: 4,
     pickupStart: now.toISOString(), pickupEnd: new Date(now.getTime() + 3600e3).toISOString(),
   }));
-  assert.ok(must(await api.listRescueOffers('u-mert')).some((o) => o.offer.id === offer.id), 'student sees the offer');
-  assert.equal(offerableStock(item, await ownOffers()), item.inventory - 4);
+  assert.equal(offerableStock(item, must(await api.listRestaurantOffers('r-kitchen', 'active'))), item.inventory - 4);
 
+  await as('mert');
+  assert.ok(must(await api.listRescueOffers('u-mert')).some((o) => o.offer.id === offer.id), 'student sees the offer');
   const pointsBefore = must(await api.getImpact('u-mert')).ecoPoints;
   const res = must(await api.createReservation('u-mert', { menuItemId: item.id, portionSize: 'regular', quantity: 2, rescueOfferId: offer.id }));
-  const menu: MenuItem[] = must(await api.listMenu(rest.id));
-  const row = riskRows(menu, rest, must(await api.listRestaurantReservations(rest.id)), await ownOffers(), now).find((r) => r.item.id === item.id);
-  assert.equal(row?.pending, 2);
+  assert.equal(res.status, 'pending');
 
+  await as('kitchen');
+  assert.equal(pendingFor(item.id, must(await api.listRestaurantReservations('r-kitchen'))), 2);
+  assert.equal((await api.setReservationStatus(res.id, 'completed')).ok, false, 'must be confirmed first');
+  must(await api.setReservationStatus(res.id, 'confirmed'));
   must(await api.setReservationStatus(res.id, 'completed'));
-  const sum = summarize(must(await api.listRestaurantReservations(rest.id)), menu, now);
-  assert.equal(sum.rescuedMeals, 2);
-  assert.equal(sum.rescueRevenue, 120);
-  assert.equal(sum.wasteKg, 0.9);
+  must(await api.setReservationStatus(res.id, 'completed'));
+  const after = await load();
+  assert.equal(after.rescuedMeals, before.rescuedMeals + 2);
+  assert.equal(after.rescueRevenue, before.rescueRevenue + 120);
+  assert.ok(Math.abs(after.wasteKg - before.wasteKg - 0.9) < 1e-9);
   assert.equal(must(await api.getImpact('u-mert')).ecoPoints, pointsBefore + 40);
 
+  await as('admin');
   const campus = must(await loadCampus(api, now));
-  assert.equal(campus.summary.rescuedMeals, 3); // seeded rescue + this one
-  assert.equal(campus.ecoPoints, 28 + 40);
+  assert.equal(campus.summary.rescuedMeals, campusBefore.summary.rescuedMeals + 2);
+  assert.equal(campus.ecoPoints, campusBefore.ecoPoints + 40);
 });

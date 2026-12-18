@@ -1,6 +1,6 @@
 // Pure helpers for the restaurant and admin screens. Risk, impact and EcoPoints
 // always come from src/algorithms or the service layer; nothing is re-implemented here.
-import { calculateImpact, minutesUntil, wasteRiskForItem } from '../../algorithms/index.ts';
+import { calculateImpact, calculateWasteRisk, isActiveReservation, minutesUntil } from '../../algorithms/index.ts';
 import type { Allergen, MenuItem, RescueOffer, Reservation, Restaurant, WasteRisk } from '../../types/index.ts';
 
 /** "12", "12.5" or "12,50" → number. Anything else (negative, text, empty) → null. */
@@ -26,6 +26,11 @@ export const dateTime = (iso: string) => {
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${clock(d)}`;
 };
 
+export const dateOnly = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`;
+};
+
 /** Minutes until closing; supports kitchens that close after midnight. */
 export function minutesToClosing(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now: Date): number {
   const m = minutesUntil(r.closeTime, now);
@@ -42,14 +47,16 @@ export function pickupOptions(r: Pick<Restaurant, 'openTime' | 'closeTime'>, now
   return [...hours, { key: 'close', hours: null, end: at(left) }];
 }
 
-/** Stock not already promised by an active rescue offer. */
-export function offerableStock(item: MenuItem, offers: RescueOffer[]): number {
-  const promised = offers.filter((o) => o.menuItemId === item.id && o.status === 'active').reduce((s, o) => s + o.remaining, 0);
-  return Math.max(0, item.inventory - promised);
+/** Units of an item that active rescue offers have promised to students. */
+export function promisedUnits(itemId: string, offers: RescueOffer[]): number {
+  return offers.filter((o) => o.menuItemId === itemId && o.status === 'active').reduce((s, o) => s + o.remaining, 0);
 }
 
+/** Stock not already promised by an active rescue offer. */
+export const offerableStock = (item: MenuItem, offers: RescueOffer[]) => Math.max(0, item.inventory - promisedUnits(item.id, offers));
+
 export function pendingFor(itemId: string, reservations: Reservation[]): number {
-  return reservations.filter((r) => r.menuItemId === itemId && r.status === 'reserved').reduce((s, r) => s + r.quantity, 0);
+  return reservations.filter((r) => r.menuItemId === itemId && isActiveReservation(r.status)).reduce((s, r) => s + r.quantity, 0);
 }
 
 export interface RiskRow { item: MenuItem; risk: WasteRisk; pending: number; offerable: number }
@@ -60,7 +67,11 @@ export function riskRows(menu: MenuItem[], restaurant: Restaurant, reservations:
     .filter((item) => item.inventory > 0)
     .map((item) => {
       const pending = pendingFor(item.id, reservations);
-      return { item, pending, risk: wasteRiskForItem(item, restaurant, now, pending), offerable: offerableStock(item, offers) };
+      // Shared score, fed with a closing time that also works for kitchens open past midnight.
+      const risk = calculateWasteRisk({
+        remaining: item.inventory, preparedToday: item.preparedToday, minutesToClose: minutesToClosing(restaurant, now), pendingReservations: pending,
+      });
+      return { item, pending, risk, offerable: offerableStock(item, offers) };
     })
     .sort((a, b) => b.risk.score - a.risk.score);
 }
@@ -91,14 +102,16 @@ export interface Summary {
 
 export function summarize(reservations: Reservation[], menuItems: MenuItem[], now: Date): Summary {
   const studentIds = Array.from(new Set(reservations.map((r) => r.userId)));
-  const impacts = studentIds.map((userId) => calculateImpact({ userId, reservations, menuItems, ecoTransactions: [] }));
+  // Removed portions still count with their real weight.
+  const items = menuItems.map((m) => ({ ...m, portions: [...m.portions, ...(m.inactivePortions ?? [])] }));
+  const impacts = studentIds.map((userId) => calculateImpact({ userId, reservations, menuItems: items, ecoTransactions: [] }));
   const count = (s: Reservation['status']) => reservations.filter((r) => r.status === s).length;
   const completed = count('completed');
   const finished = completed + count('no_show');
 
   const quantities = new Map<string, number>();
   for (const r of reservations) {
-    if (r.status === 'reserved' || r.status === 'completed') quantities.set(r.menuItemId, (quantities.get(r.menuItemId) ?? 0) + r.quantity);
+    if (isActiveReservation(r.status) || r.status === 'completed') quantities.set(r.menuItemId, (quantities.get(r.menuItemId) ?? 0) + r.quantity);
   }
   const trend = [6, 5, 4, 3, 2, 1, 0].map((back) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
@@ -107,7 +120,7 @@ export function summarize(reservations: Reservation[], menuItems: MenuItem[], no
 
   return {
     total: reservations.length,
-    active: count('reserved'),
+    active: count('pending') + count('confirmed'),
     completed,
     rescuedMeals: impacts.reduce((s, i) => s + i.rescuedMeals, 0),
     wasteKg: impacts.reduce((s, i) => s + i.estimatedFoodWasteAvoidedKg, 0),

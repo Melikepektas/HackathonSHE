@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { Alert, Text } from 'react-native';
+import { canTransition } from '../../../src/algorithms/index.ts';
 import { ReservationCard } from '../../../src/components/restaurant/ReservationCard.tsx';
 import { useRestaurantStrings } from '../../../src/components/restaurant/strings.ts';
 import { Chips, Empty, ErrorNote, FormScreen, Header, LoadState, SuccessNote } from '../../../src/components/restaurant/ui.tsx';
 import { useRestaurantData } from '../../../src/components/restaurant/useRestaurantData.ts';
 import { useSingleAction } from '../../../src/components/restaurant/useSingleAction.ts';
 import { TextField } from '../../../src/components/shared/index.ts';
-import { interpolate } from '../../../src/i18n/index.tsx';
+import { interpolate, useI18n } from '../../../src/i18n/index.tsx';
 import { api } from '../../../src/services/index.ts';
 import { typography } from '../../../src/theme/index.ts';
 import type { Reservation, ReservationStatus } from '../../../src/types/index.ts';
 
-const STATUSES: ReservationStatus[] = ['reserved', 'completed', 'cancelled', 'no_show'];
+const STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'completed', 'cancelled', 'no_show'];
 
 export default function ReservationsManage() {
   const s = useRestaurantStrings();
+  const { t } = useI18n();
   const { data, error, reload } = useRestaurantData();
-  const [status, setStatus] = useState<ReservationStatus>('reserved');
+  const [status, setStatus] = useState<ReservationStatus>('pending');
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -27,27 +29,34 @@ export default function ReservationsManage() {
     run(async () => {
       setBusyId(r.id);
       setDone(null);
-      // The service accepts any transition, so check that the student or another device did not change it first.
+      // The student may have cancelled since the list was loaded. Reading first gives a clear message;
+      // the service still enforces the allowed transitions.
       const latest = await api.listRestaurantReservations(r.restaurantId);
+      const current = latest.ok ? latest.data.find((x) => x.id === r.id)?.status : undefined;
       if (!latest.ok) setFailure(latest.error);
-      else if (latest.data.find((x) => x.id === r.id)?.status !== 'reserved') setFailure(s.reservations.changed);
+      else if (!current || !canTransition(current, next)) setFailure(s.reservations.changed);
       else {
-        const res = await api.setReservationStatus(r.id, next); // the service awards EcoPoints
+        const res = await api.setReservationStatus(r.id, next); // the service awards EcoPoints and returns stock
         setFailure(res.ok ? null : res.error);
-        if (res.ok) setDone(interpolate(next === 'completed' ? s.reservations.completedNote : s.reservations.noShowNote, { code: r.pickupCode }));
+        if (res.ok) setDone(interpolate(NOTES[next] ?? '', { code: r.pickupCode, tab: t('reservationStatus.confirmed') }));
       }
       await reload();
     });
-  const ask = (r: Reservation, next: 'completed' | 'no_show') => {
-    const done = next === 'completed';
-    Alert.alert(
-      done ? s.reservations.completeTitle : s.reservations.noShowTitle,
-      interpolate(done ? s.reservations.completeBody : s.reservations.noShowBody, { code: r.pickupCode }),
-      [
-        { text: s.common.cancel, style: 'cancel' },
-        { text: s.reservations.confirm, style: done ? 'default' : 'destructive', onPress: () => void update(r, next) },
-      ],
-    );
+  const NOTES: Partial<Record<ReservationStatus, string>> = {
+    confirmed: s.reservations.confirmedNote, completed: s.reservations.completedNote, no_show: s.reservations.noShowNote, cancelled: s.reservations.cancelledNote,
+  };
+  const DIALOGS: Partial<Record<ReservationStatus, [title: string, body: string]>> = {
+    completed: [s.reservations.completeTitle, s.reservations.completeBody],
+    no_show: [s.reservations.noShowTitle, s.reservations.noShowBody],
+    cancelled: [s.reservations.cancelTitle, s.reservations.cancelBody],
+  };
+  const move = (r: Reservation, next: ReservationStatus) => {
+    const dialog = DIALOGS[next];
+    if (!dialog) return void update(r, next);
+    Alert.alert(dialog[0], interpolate(dialog[1], { code: r.pickupCode }), [
+      { text: s.common.back, style: 'cancel' },
+      { text: s.reservations.confirm, style: next === 'completed' ? 'default' : 'destructive', onPress: () => void update(r, next) },
+    ]);
   };
 
   const all = data?.reservations ?? [];
@@ -60,7 +69,7 @@ export default function ReservationsManage() {
       {!data ? <LoadState error={error} reload={reload} /> : (
         <>
           <Chips
-            options={STATUSES.map((key) => ({ key, label: `${s.reservationStatus[key]} (${all.filter((r) => r.status === key).length})` }))}
+            options={STATUSES.map((key) => ({ key, label: `${t(`reservationStatus.${key}`)} (${all.filter((r) => r.status === key).length})` }))}
             selected={[status]}
             onPress={setStatus}
           />
@@ -71,7 +80,7 @@ export default function ReservationsManage() {
           {shown.map((r) => (
             <ReservationCard
               key={r.id} reservation={r} name={names.get(r.menuItemId)} busy={busy && busyId === r.id} locked={busy}
-              onComplete={() => ask(r, 'completed')} onNoShow={() => ask(r, 'no_show')}
+              onMove={(next) => move(r, next)}
             />
           ))}
         </>
