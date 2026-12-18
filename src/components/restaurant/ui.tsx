@@ -152,9 +152,9 @@ export function IconCircle({ name, color = colors.primary, size = 40 }: { name: 
 }
 
 /** Status badge: a colored dot plus text, so the color is never the only signal. */
-export function Pill({ label, color = colors.secondary }: { label: string; color?: string }) {
+export function Pill({ label, color = colors.secondary, centered }: { label: string; color?: string; centered?: boolean }) {
   return (
-    <View style={[styles.pill, { backgroundColor: tint(color) }]}>
+    <View style={[styles.pill, { backgroundColor: tint(color) }, centered && { alignSelf: 'center' }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <Text style={styles.pillText}>{label}</Text>
     </View>
@@ -407,8 +407,8 @@ const styles = StyleSheet.create({
   heroFacts: { flexDirection: 'row', gap: spacing.lg },
   heroFact: { color: colors.onPrimary, fontSize: 18, fontWeight: '700' },
   heroNote: { color: colors.onPrimary, fontSize: 13, opacity: 0.85 },
-  quick: { ...surface, flexGrow: 1, flexBasis: '45%', padding: spacing.md, gap: spacing.sm, flexDirection: 'row', alignItems: 'center' },
-  quickText: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+  quick: { ...surface, flexGrow: 1, flexBasis: '45%', padding: spacing.md, gap: spacing.sm },
+  quickText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   listLink: { ...surface, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
   count: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, backgroundColor: colors.warning, alignItems: 'center', justifyContent: 'center' },
   countText: { color: colors.text, fontSize: 13, fontWeight: '700' },

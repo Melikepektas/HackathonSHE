@@ -49,7 +49,7 @@ export function OfferCard({ offer: o, item, onChanged }: { offer: RescueOffer; i
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
         <Text style={[typography.title, { color: colors.primary }]}>{money(o.rescuePrice)}</Text>
         <Text style={[typography.body, { color: colors.textMuted, textDecorationLine: 'line-through' }]} accessibilityLabel={`${s.rescue.original} ${money(o.originalPrice)}`}>{money(o.originalPrice)}</Text>
-        <Pill label={interpolate(s.rescue.off, { percent: percent(1 - o.rescuePrice / o.originalPrice, locale) })} />
+        <Pill centered label={interpolate(s.rescue.off, { percent: percent(1 - o.rescuePrice / o.originalPrice, locale) })} />
       </View>
       <Bar ratio={o.remaining / o.quantity} color={state === 'active' ? colors.secondary : colors.textMuted} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>

@@ -27,7 +27,7 @@ export function ReservationCard({ reservation: r, item, busy, locked, onMove }: 
     <Card style={{ gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm }}>
         <Text style={[typography.heading, { flexGrow: 1, color: colors.primary }]} accessibilityLabel={`${s.reservations.code} ${r.pickupCode}`}>{r.pickupCode}</Text>
-        <Pill label={t(`reservationStatus.${r.status}`)} color={STATUS_COLOR[r.status]} />
+        <Pill centered label={t(`reservationStatus.${r.status}`)} color={STATUS_COLOR[r.status]} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Thumb category={item?.category} imageUrl={item?.imageUrl} size={48} />
